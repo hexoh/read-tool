@@ -47,28 +47,66 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/keystore.properties
 
-      - name: Resolve version from tag
+      # tag 是版本号的唯一真源：v1.4.2 → versionName 1.4.2，versionCode 10402
+      - name: Validate tag and resolve version
         id: ver
-        run: echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag 必须是 vX.Y.Z（例：v1.4.2），收到 $TAG"
+            exit 1
+          fi
+          NAME="${TAG#v}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$NAME"
+          CODE=$(( 10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH ))
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "版本 $NAME，versionCode $CODE"
+
+          # 覆盖安装要求 versionCode 严格递增，否则老用户装不上
+          PREV_TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then
+            IFS='.' read -r pM pN pP <<< "${PREV_TAG#v}"
+            PREV_CODE=$(( 10#${pM:-0} * 10000 + 10#${pN:-0} * 100 + 10#${pP:-0} ))
+            echo "线上最新：$PREV_TAG（versionCode $PREV_CODE）"
+            if [ "$CODE" -le "$PREV_CODE" ]; then
+              echo "::error::versionCode $CODE 不大于线上最新的 $PREV_CODE，Android 不允许降级安装"
+              exit 1
+            fi
+          else
+            echo "还没有任何 release，这是第一次发版"
+          fi
+
+      - name: Run domain tests
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :domain:test --no-daemon
 
       - name: Build signed release APK
         working-directory: android
         run: |
-          chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace \
             -PversionName="${{ steps.ver.outputs.name }}" \
-            -PversionCode="${{ github.run_number }}"
+            -PversionCode="${{ steps.ver.outputs.code }}"
 
-      - name: Collect artifact
+      # App 端会下载 .sha256 校验完整性；没有它只能等系统安装器报「解析包错误」才发现
+      - name: Collect artifact and checksum
         run: |
           APK=$(find android/app/build/outputs/apk/release -maxdepth 1 -name 'app-release*.apk' | head -1)
           test -n "$APK"
-          cp "$APK" "readtool-${{ steps.ver.outputs.name }}.apk"
-          ls -lh readtool-*.apk
+          NAME="${{ steps.ver.outputs.name }}"
+          cp "$APK" "readtool-$NAME.apk"
+          sha256sum "readtool-$NAME.apk" > "readtool-$NAME.apk.sha256"
+          ls -lh readtool-*
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: readtool-*.apk
+          files: |
+            readtool-*.apk
+            readtool-*.apk.sha256
           generate_release_notes: true
           fail_on_unmatched_files: true

@@ -12,6 +12,8 @@
 
 我的妈妈闲暇时间喜欢读经书或者其他的书籍，但是有时候她有些字不认识，她又不会使用手机查这个字叫什么，而且有些字也是繁体字，所以我就做了这个APP，里面包含了简体和繁体的常用字，可以当一个识字APP使用，发音使用TTS合成，有些生硬。
 
+适用人群：老人，小学生
+
 ## 1. 快速开始
 
 环境要求：**JDK 21**、Android SDK（compileSdk 35 / build-tools 35.0.0）、Gradle Wrapper 8.9。
@@ -43,6 +45,8 @@ android/                        ← 应用本体，唯一产物
     audio/SoundPlayer.kt        发音播放（SoundPool + TTS 兜底）
     render/PageRenderer.kt      把文字排成可点击样张（竖排 / 横排）
     data/AppData.kt  Store.kt   读取 assets / 本机持久化（纠错、生字本、历史）
+    update/                     自动更新：查 GitHub Releases、下载、sha256/签名校验、PackageInstaller
+    ui/update/                  更新卡片与更新页（介绍 → 授权 → 进度）
   app/src/main/assets/
     models/                     PP-OCRv6 small：det 9.4MB + rec 20MB + keys.txt
     audio/{c,w}/                1436 条 m4a（运行时读取）
@@ -50,6 +54,7 @@ android/                        ← 应用本体，唯一产物
   app/src/main/res/             主题、自适应图标（mipmap-anydpi-v26）、字符串、FileProvider 路径
   domain/src/main/kotlin/       纯 Kotlin 领域层（零 Android 依赖）
     ReadingResolver / ContextJudge / HitTest / Forms / Readings / Model
+    version/SemVer.kt           版本号解析与比较（更新检查用）
   domain/src/test/              JUnit 测试（19 例）
   build.gradle.kts  settings.gradle.kts  gradle/  gradlew
 
@@ -78,6 +83,7 @@ docs/                           ← 规格与设计记录
   brand.md                      图标与启动页：标记几何、色彩、用法、资产与导出
   audio-pack.md                 音频索引契约与转正路径
   release.md                    打包与发版：签名、Secrets、本地打包、换机自检
+  update-and-versioning.md      自动升级方案：版本号规则、GitHub Releases 检查、下载安装
 
 design/                         ← 品牌资产（改图标时用，日常开发不碰）
   logo/                         主标记 / 前层 / 单色 / 横竖组合（SVG 母版）
@@ -181,11 +187,19 @@ cd android && ./gradlew :domain:test     # 19 例：读音判定 / 阅读顺序 
 
 ## 7. 打包与发版
 
-推 `v*` tag 会自动构建、签名并发 Release：
+推 `vX.Y.Z` tag 会自动构建、签名并发 Release：
 
 ```bash
-git tag v1.2.0 && git push --tags
+git tag v1.2.0 && git push origin v1.2.0
 ```
+
+`versionName` 取自 tag，`versionCode` 由 tag 推导（`v1.2.0 → 10200`），并由 CI 保证比线上
+最新一条更大 —— 手写 build.gradle 里的版本号是不必要的，也不被 CI 采纳。
+Release 会同时产出 `readtool-<版本>.apk` 与 `.apk.sha256`，后者供 App 内更新校验。
+
+App 自己也能更新：冷启动查一次 GitHub Releases（6h 节流），有新版本时首页出现卡片，
+点下去下载 → 校验签名 → 拉起系统安装器。设计取舍见
+**[docs/update-and-versioning.md](docs/update-and-versioning.md)**。
 
 签名密钥的准备（三种接入方式）、GitHub Secrets、本地手动打包、换电脑后的环境恢复
 与 `tools/doctor.sh` 自检，全部写在 **[docs/release.md](docs/release.md)**。

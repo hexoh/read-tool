@@ -1,4 +1,7 @@
 import java.io.FileInputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.Properties
 
 plugins {
@@ -15,6 +18,16 @@ val keystoreProps = Properties().apply {
     if (hasKeystore) FileInputStream(keystorePropsFile).use { load(it) }
 }
 
+// 版本号：单一真源是 git tag。CI 传 -PversionName=1.4.2，这里推导 versionCode。
+// 公式与 domain 的 SemVer.toCode() 一致（major*10000+minor*100+patch），有单测锁住。
+// 详见 docs/update-and-versioning.md §2。
+val vName = (project.findProperty("versionName") as String?)?.removePrefix("v") ?: "0.1.0"
+val vCode = (project.findProperty("versionCode") as String?)?.toInt() ?: run {
+    val p = vName.split('.').map { it.toIntOrNull() ?: 0 }
+    p.getOrElse(0) { 0 } * 10000 + p.getOrElse(1) { 0 } * 100 + p.getOrElse(2) { 0 }
+}
+val buildTime = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(Date())
+
 android {
     namespace = "com.readtool.app"
     compileSdk = 35
@@ -24,9 +37,10 @@ android {
         applicationId = "com.readtool.app"
         minSdk = 26
         targetSdk = 35
-        // CI 传 -PversionName=1.2.0 -PversionCode=42；本地缺省时用下面的默认值
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
-        versionName = (project.findProperty("versionName") as String?) ?: "0.1.0"
+        versionCode = vCode
+        versionName = vName
+        // 「关于」页的复制诊断信息要用；离线应用没有远程日志，构建时间是排障依据之一
+        buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
     }
 
     signingConfigs {
@@ -53,7 +67,11 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        // 「关于」页展示构建时间
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

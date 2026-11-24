@@ -23,9 +23,18 @@ git push --tags
 
 ```
 checkout → JDK 21 → Android SDK → 从 Secrets 还原 keystore
-        → assembleRelease（版本号取自 tag，versionCode 用运行序号）
-        → readtool-<版本>.apk 挂到对应 Release
+        → 校验 tag 格式与 versionCode 递增
+        → :domain:test
+        → assembleRelease（versionName 取自 tag，versionCode 由 tag 推导）
+        → readtool-<版本>.apk + .apk.sha256 挂到对应 Release
 ```
+
+**tag 必须写成 `vX.Y.Z`**（如 `v1.4.2`），CI 会拒绝其它形式。versionCode 由
+`major*10000 + minor*100 + patch` 算出（`v1.4.2 → 10402`，规则见
+`docs/update-and-versioning.md §2`），并且必须大于线上最新一条 Release —— 否则
+Android 的覆盖安装会失败，CI 会直接拒绝这次发版。
+
+`.apk.sha256` 是给 App 内更新用的完整性校验文件，不要手动删掉。
 
 ### 1.1 准备签名密钥
 
@@ -66,6 +75,12 @@ git push --tags
 ```
 
 完成后到仓库 Releases 页面下载 `readtool-1.2.0.apk`。
+
+### 1.3.1 发错了怎么办
+
+App 内更新读的是 `/releases/latest`，它**会自动排除 draft 与 prerelease**。所以把有问题的
+那条 Release 勾成 Pre-release（或转 Draft），后续检查就不会再推荐它。已经装上的旧版本无法
+远程回退（Android 不允许降级安装），只能再发一个 versionCode 更高的修复版。
 
 ### 1.4 密钥在 CI 上是怎么走的
 

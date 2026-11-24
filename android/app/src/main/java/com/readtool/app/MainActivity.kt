@@ -52,6 +52,13 @@ import com.readtool.app.ui.ResultScreen
 import com.readtool.app.ui.SettingsScreen
 import com.readtool.app.ui.SplashScreen
 import com.readtool.app.ui.VocabScreen
+import com.readtool.app.ui.update.UpdatePrompt
+import com.readtool.app.ui.update.UpdateScreen
+import com.readtool.app.update.UpdateHub
+import com.readtool.app.update.UpdatePrefs
+import com.readtool.app.update.UpdateState
+import com.readtool.app.update.formatSize
+import com.readtool.app.update.plainNotes
 import com.readtool.domain.ContextJudge
 import com.readtool.domain.PageModel
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-enum class Screen { Home, Capture, Result, Lookup, Vocab, History, Settings }
+enum class Screen { Home, Capture, Result, Lookup, Vocab, History, Settings, Update }
 
 data class PageUi(
     val page: PageModel,
@@ -105,6 +112,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ReadToolApp(data: AppData, store: Store, player: SoundPlayer) {
     val context = LocalContext.current
+    val updateHub = remember { UpdateHub(context.applicationContext) }
+    val updateState by updateHub.state
+    val dismissedTag by updateHub.dismissedTag
     var screen by remember { mutableStateOf(Screen.Home) }
     var pageUi by remember { mutableStateOf<PageUi?>(null) }
     var lookupSeed by remember { mutableStateOf("") }
@@ -116,6 +126,18 @@ fun ReadToolApp(data: AppData, store: Store, player: SoundPlayer) {
     // 模型较大，启动后后台预热，避免首次拍照卡住
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { ocr.init() } }
     DisposableEffect(Unit) { onDispose { ocr.close() } }
+
+    // 冷启动查一次更新（6h 节流，失败静默）；顺带认出「这次是刚装完更新后第一次打开」
+    LaunchedEffect(Unit) {
+        val prefs = UpdatePrefs(context)
+        val seen = prefs.seenVersion
+        val nowVersion = BuildConfig.VERSION_NAME
+        if (seen.isNotEmpty() && seen != nowVersion) {
+            Toast.makeText(context, "已更新到 $nowVersion", Toast.LENGTH_LONG).show()
+        }
+        prefs.seenVersion = nowVersion
+        updateHub.autoCheck()
+    }
 
     // 相机拍出来的图先落到 cacheDir/captures，再用 FileProvider 提供给系统相机写入
     fun newCaptureFile(): File {
@@ -241,15 +263,16 @@ fun ReadToolApp(data: AppData, store: Store, player: SoundPlayer) {
     Box(Modifier.fillMaxSize()) {
         when (screen) {
             Screen.Home -> HomeScreen(
-                data = data,
                 store = store,
+                update = promptOf(updateState, dismissedTag),
+                onUpdateStart = { screen = Screen.Update },
+                onUpdateLater = { updateHub.dismissCurrent() },
                 onCapture = { requestCameraPermission.launch(Manifest.permission.CAMERA) },
                 onPickImage = { pickImageLauncher.launch("image/*") },
                 onLookup = { q -> lookupSeed = q; screen = Screen.Lookup },
                 onVocab = { screen = Screen.Vocab },
                 onHistory = { screen = Screen.History },
                 onSettings = { screen = Screen.Settings },
-                onSample = { open(it) },
             )
 
             Screen.Capture -> CaptureScreen(
@@ -295,6 +318,13 @@ fun ReadToolApp(data: AppData, store: Store, player: SoundPlayer) {
             Screen.Settings -> SettingsScreen(
                 data = data,
                 store = store,
+                hub = updateHub,
+                onOpenUpdate = { screen = Screen.Update },
+                onBack = { screen = Screen.Home },
+            )
+
+            Screen.Update -> UpdateScreen(
+                hub = updateHub,
                 onBack = { screen = Screen.Home },
             )
         }
@@ -318,4 +348,15 @@ fun ReadToolApp(data: AppData, store: Store, player: SoundPlayer) {
     }
 
     BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
+}
+
+/** 更新状态 → 首页卡片要展示的内容。已点过「以后再说」的版本不再出现。 */
+private fun promptOf(state: UpdateState, dismissedTag: String): UpdatePrompt? {
+    val available = state as? UpdateState.Available ?: return null
+    if (available.info.tag == dismissedTag) return null
+    return UpdatePrompt(
+        version = available.info.version,
+        sizeText = formatSize(available.info.apkSize),
+        summary = plainNotes(available.info.notes).lineSequence().firstOrNull() ?: "",
+    )
 }

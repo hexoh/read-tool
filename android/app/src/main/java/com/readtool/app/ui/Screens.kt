@@ -2,6 +2,7 @@ package com.readtool.app.ui
 
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,15 +39,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.readtool.app.BuildConfig
 import com.readtool.app.data.AppData
 import com.readtool.app.data.HistoryItem
 import com.readtool.app.data.PageSpec
 import com.readtool.app.data.Store
+import com.readtool.app.ui.update.UpdateCard
+import com.readtool.app.ui.update.UpdatePrompt
+import com.readtool.app.update.Diagnostics
+import com.readtool.app.update.UpdateHub
+import com.readtool.app.update.UpdatePrefs
+import com.readtool.app.update.UpdateState
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -74,6 +84,9 @@ fun TopBar(
 @Composable
 fun HomeScreen(
     store: Store,
+    update: UpdatePrompt?,
+    onUpdateStart: () -> Unit,
+    onUpdateLater: () -> Unit,
     onCapture: () -> Unit,
     onPickImage: () -> Unit,
     onLookup: (String) -> Unit,
@@ -115,6 +128,17 @@ fun HomeScreen(
             QuickItem("生字本", "${store.vocab.size} 字", Modifier.weight(1f), onVocab)
             QuickItem("历史", "${store.history.size} 页", Modifier.weight(1f), onHistory)
             QuickItem("设置", "读音与语音", Modifier.weight(1f), onSettings)
+        }
+
+        if (update != null) {
+            Spacer(Modifier.height(20.dp))
+            UpdateCard(
+                version = update.version,
+                sizeText = update.sizeText,
+                summary = update.summary,
+                onStart = onUpdateStart,
+                onLater = onUpdateLater,
+            )
         }
 
         Spacer(Modifier.height(28.dp))
@@ -349,8 +373,18 @@ fun HistoryScreen(store: Store, onBack: () -> Unit, onOpen: (PageSpec) -> Unit) 
 
 /* ---------------- 设置 ---------------- */
 @Composable
-fun SettingsScreen(data: AppData, store: Store, onBack: () -> Unit) {
+fun SettingsScreen(
+    data: AppData,
+    store: Store,
+    hub: UpdateHub,
+    onOpenUpdate: () -> Unit,
+    onBack: () -> Unit,
+) {
     val s = store.settings
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val updateState by hub.state
+    val lastCheck by hub.lastCheckText
     Column(Modifier.fillMaxSize()) {
         TopBar("设置", onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -404,6 +438,52 @@ fun SettingsScreen(data: AppData, store: Store, onBack: () -> Unit) {
                 "识字是一个离线识字工具：拍下你自己的一页纸，逐字点选听读音；也可以直接查单个字。",
                 fontSize = 12.sp, color = Ink2, lineHeight = 20.sp,
             )
+            Spacer(Modifier.height(8.dp))
+            InfoRow("版本", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", "构建 ${BuildConfig.BUILD_TIME}")
+            InfoRow("上次检查", lastCheck, "")
+
+            when (val st = updateState) {
+                is UpdateState.Available -> Row(
+                    Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "有新版本 ${st.info.version}",
+                        fontSize = 13.sp, color = Primary, modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onOpenUpdate) { Text("去更新", fontSize = 13.sp, color = Primary) }
+                }
+
+                is UpdateState.Downloading -> Text(
+                    "正在下载更新…", fontSize = 11.sp, color = Ink3,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+
+                is UpdateState.Failed -> Text(
+                    st.error.text, fontSize = 11.sp, color = Warn,
+                    lineHeight = 18.sp, modifier = Modifier.padding(vertical = 4.dp),
+                )
+
+                UpdateState.Checking -> Text("正在检查…", fontSize = 11.sp, color = Ink3)
+                UpdateState.UpToDate -> Text("已是最新版本", fontSize = 11.sp, color = Ink3)
+                else -> Unit
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { hub.manualCheck() }) {
+                    Text("检查更新", fontSize = 12.sp, color = Ink2)
+                }
+                TextButton(onClick = {
+                    clipboard.setText(
+                        AnnotatedString(
+                            Diagnostics.text(context, UpdatePrefs(context), data.audioVersion)
+                        )
+                    )
+                    Toast.makeText(context, "诊断信息已复制", Toast.LENGTH_SHORT).show()
+                }) {
+                    Text("复制诊断信息", fontSize = 12.sp, color = Ink2)
+                }
+            }
             Spacer(Modifier.height(28.dp))
         }
     }
