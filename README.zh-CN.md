@@ -228,3 +228,19 @@ App 自己也能更新：冷启动查一次 GitHub Releases（6h 节流），有
 - 音频为 macOS 内置 Tingting 语音合成的草稿音，替换真人录音前需确认授权。
 - 应用不内置经文正文、不做经文库 / 检索，以降低《互联网宗教信息服务许可证》相关风险。
 - 详细的需求边界与产品红线见 `docs/feature.md §4`。
+
+---
+
+## 10. 参与贡献
+
+| 想做什么 | 去哪 |
+| --- | --- |
+| 报 Bug（崩溃 / 识别错误 / 点字无反应） | [问题反馈模板](.github/ISSUE_TEMPLATE/bug_report.yml) |
+| 改读音、字形、音频 | [数据纠错模板](.github/ISSUE_TEMPLATE/data_issue.yml) —— 最欢迎，务必带出处 |
+| 提功能建议 | [功能建议模板](.github/ISSUE_TEMPLATE/feature_request.yml)（需自带验收标准） |
+| 提代码 / 文档 PR | [CONTRIBUTING.md](.github/CONTRIBUTING.md) + [PR 模板](.github/pull_request_template.md) |
+| 报告安全漏洞 | [SECURITY.md](.github/SECURITY.md)（**请勿开公开 Issue**） |
+
+项目规则：中文为源文档，改 `README.zh-CN.md` 需同步 `README.md`；改动不得越过产品红线 B-01~B-08；
+发音音频替换真人录音前必须确认授权。
+

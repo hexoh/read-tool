@@ -1,0 +1,144 @@
+# Reading / glyph data correction issue form (GitHub Issue Forms syntax)
+# The most welcome kind of report: one corrected entry helps every user.
+name: "Data correction (reading / glyph)"
+description: "Wrong reading, missing old reading, unmarked polyphone, wrong Simplified–Traditional mapping, bad audio"
+title: "[Data] "
+labels: ["data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Readings and glyphs are this project's core assets. **Every change needs a source** — a dictionary, an edition, a page
+        number, or a checkable link. Readings without a source are not accepted (red line B-01: no guessed readings).
+
+        Please confirm you are on the latest release first. If OCR simply misread the character, use the
+        [bug report](https://github.com/hexoh/read-tool/issues/new?template=bug_report.yml) instead.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Entry type
+      options:
+        - Wrong reading (a specific, incorrect reading is shown)
+        - Missing reading (the character has no audio, tapping does nothing)
+        - Missing old reading (only the modern reading is shown)
+        - Unmarked polyphone (only one reading shown, others not indicated)
+        - Context error (another reading applies in this context)
+        - Glyph problem (wrong Simplified / Traditional / variant mapping)
+        - Audio problem (playback differs from the label, noise, missing clip)
+        - Character not in the lexicon
+    validations:
+      required: true
+
+  - type: input
+    id: word
+    attributes:
+      label: Character or word
+      description: Give both Simplified and Traditional to help locate the variant-set entry; multi-character words in source order
+      placeholder: "e.g. 般若 (bō rě); single character e.g. 耨"
+    validations:
+      required: true
+
+  - type: input
+    id: unicode
+    attributes:
+      label: Unicode
+      description: Shown at the bottom of the character card (like U+822C); leave empty for multi-character words
+      placeholder: "e.g. U+822C"
+    validations:
+      required: false
+
+  - type: input
+    id: current
+    attributes:
+      label: What the app shows / plays now
+      description: Current pinyin, zhuyin, or glyph
+      placeholder: "e.g. shows ruò (modern reading) with no hint that an older reading exists"
+    validations:
+      required: true
+
+  - type: input
+    id: expected
+    attributes:
+      label: What it should be
+      description: Expected reading (pinyin required; zhuyin, IPA optional) or the correct glyph
+      placeholder: "e.g. rě (zhuyin ㄖㄜˇ) — the older reading, per the Foguang Dictionary"
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: Source (required)
+      description: Dictionary / edition / page / checkable link. List several sources on separate lines, most authoritative first
+      placeholder: |
+        1. Hanyu Da Zidian, vol. X, p. XXX, entry 般若: bō rě
+        2. Foguang Dictionary, entry 般若
+        3. https://...
+      value: |
+        1.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and example
+      description: In which word, sentence or layout does this reading apply? Old readings often hold only inside a fixed term
+      placeholder: |
+        e.g. rě applies only in 般若 and 般若波罗蜜多; 若 on its own still reads ruò.
+        Sample: vertical woodblock edition, p. 12, line 3.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: polyphone
+    attributes:
+      label: Is it a polyphone?
+      options:
+        - Yes, both readings should stack (old and current shown together)
+        - No, just correct it to the single reading
+        - Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: audio
+    attributes:
+      label: Does the audio need regenerating too?
+      description: Clips are aggregated by pinyin, so homophones share one file
+      options:
+        - Yes (the pinyin clip must be rebuilt)
+        - No
+        - Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: pr
+    attributes:
+      label: Would you send a PR for the data change?
+      description: The json lives under tools/out/data/ (readings.source.json / pinyin.json / variants.json) — see CONTRIBUTING.md §5
+      options:
+        - Yes
+        - No, please handle it
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: My sources are publicly verifiable and contain no full scripture text
+          required: true
+        - label: I understand a reading change affects every user, so it should be agreed in this issue first
+          required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Notes
+      description: Related entries, similar characters, existing variant-set IDs
+    validations:
+      required: false

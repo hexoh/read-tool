@@ -225,3 +225,19 @@ Signing-key setup (three ways to wire it in), GitHub Secrets, manual local build
 - Audio is draft synthesis from the macOS built-in Tingting voice; licensing must be confirmed before swapping in human recordings.
 - The app ships no scripture text and has no scripture library or search, to reduce risk around China's Internet Religious Information Service Permit.
 - Detailed requirement boundaries and product red lines: `docs/feature.md §4`.
+
+---
+
+## 10. Contributing
+
+| I want to… | Go to |
+| --- | --- |
+| Report a bug (crash / misrecognition / tapping a character does nothing) | [Bug report form](.github/ISSUE_TEMPLATE/bug_report.yml) |
+| Correct a reading, glyph or audio clip | [Data correction form](.github/ISSUE_TEMPLATE/data_issue.yml) — most welcome; a source citation is required |
+| Suggest a feature | [Feature request form](.github/ISSUE_TEMPLATE/feature_request.yml) (acceptance criteria required) |
+| Send a code or docs PR | [CONTRIBUTING.md](.github/CONTRIBUTING.md) + [PR template](.github/pull_request_template.md) |
+| Report a security issue | [SECURITY.md](.github/SECURITY.md) — **do not open a public issue** |
+
+Project rules: documentation is Chinese-first — if you change `README.zh-CN.md`, update this file too; no change may
+cross the product red lines B-01~B-08; licensing must be confirmed before replacing synthesized audio with human recordings.
+

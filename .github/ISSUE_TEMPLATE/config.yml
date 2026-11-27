@@ -1,0 +1,18 @@
+# Issue template chooser configuration
+# blank_issues_enabled: false removes the blank-issue option and routes everyone through the structured forms
+# (which carry required fields and the privacy confirmation).
+blank_issues_enabled: false
+
+contact_links:
+  - name: Security vulnerability (private report, do not open an issue)
+    url: https://github.com/hexoh/read-tool/security/advisories/new
+    about: Signing keys, update verification, privacy or arbitrary file access — report privately; see SECURITY.md
+  - name: Product boundaries and reading rules
+    url: https://github.com/hexoh/read-tool/blob/main/docs/feature.md
+    about: Read §4 red lines (B-01~B-08) and the old-vs-current reading convention before proposing or reporting
+  - name: Build, signing and releases
+    url: https://github.com/hexoh/read-tool/blob/main/docs/release.md
+    about: Local builds, GitHub Secrets, recovering an environment on a new machine, and tools/doctor.sh
+  - name: Contributing guide
+    url: https://github.com/hexoh/read-tool/blob/main/.github/CONTRIBUTING.md
+    about: Environment setup, commit conventions, data rules (don't run build-data.js), and the PR workflow

@@ -1,0 +1,149 @@
+# Feature request issue form (GitHub Issue Forms syntax)
+# Project rule (docs/feature.md): a feature without acceptance criteria does not enter development,
+# and anything crossing the §4 red lines is rejected.
+name: "Feature request"
+description: "Propose a new capability or an improvement, with a scenario and testable criteria"
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This project does one thing: **help people read the characters on a page correctly**. Whether a proposal is adopted
+        depends on how it serves that goal, and whether it crosses the product red lines (B-01 ~ B-08).
+
+        Before writing, please check:
+        - [Known limitations](https://github.com/hexoh/read-tool/blob/main/README.md#8-known-limitations) (it may be out of scope already)
+        - [docs/feature.md §4 boundaries and red lines](https://github.com/hexoh/read-tool/blob/main/docs/feature.md)
+        - Existing [issues](https://github.com/hexoh/read-tool/issues?q=is%3Aissue) and the [changelog](https://github.com/hexoh/read-tool/blob/main/CHANGELOG.md)
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight checks
+      options:
+        - label: I searched existing issues and the changelog; this is not a duplicate or already shipped
+          required: true
+        - label: I have read the product red lines in docs/feature.md §4
+          required: true
+
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Scenario
+      description: Who, in what situation, gets stuck where. Describe a real experience, not just a conclusion
+      placeholder: |
+        e.g. My mother reads a vertical edition of the Earth Store Sutra. Where the page has double-column
+        interlinear notes, the notes and the main text land in the same column, so tapping characters
+        jumps between lines and the page becomes unusable.
+      value: |
+        Scenario:
+        Where it gets stuck:
+    validations:
+      required: true
+
+  - type: dropdown
+    id: audience
+    attributes:
+      label: Who benefits most
+      description: Maps to the target users in docs/feature.md §1.2
+      options:
+        - Buddhist / Daoist practitioners (daily recitation, group practice)
+        - Seminary students (Buddhist or Daoist academies)
+        - Readers of classical editions
+        - Traditional-culture enthusiasts / visitors
+        - Chinese readers in Hong Kong, Macao, Taiwan and overseas
+        - Parents and primary-school children
+        - Other (explain below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - OCR and character boxes
+        - Reading resolution (old readings / polyphones / context)
+        - Pronunciation and audio
+        - Character card and glyphs (Simplified / Traditional / variants)
+        - UI and readability (font size, contrast, tap targets)
+        - Character notebook / history / lookup
+        - In-app update and versioning
+        - Performance and APK size
+        - Docs and build
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Desired behavior
+      description: Describe what the user sees, not just how to implement it
+      placeholder: "e.g. On vertical layouts, interlinear notes can be hidden; the main text order stays intact and tapping still hits the right character"
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: |
+        Every feature must carry acceptance criteria or it does not enter development. Write verifiable sentences:
+        given this input, do this, observe that.
+      placeholder: |
+        1. Open a vertical sample with interlinear notes, tap "Hide notes": the notes disappear and the main text does not move
+        2. With notes hidden, tap any main-text character: the reading matches the unhidden state
+        3. Leave the results page and return: the hidden state persists
+      value: |
+        1.
+        2.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: redlines
+    attributes:
+      label: Red-line self-check (ticking means your proposal respects each one)
+      options:
+        - label: "B-01 No guessed readings: does not rely on model inference for polyphones"
+          required: true
+        - label: "B-02 No hidden readings: never shows one reading while suppressing the others"
+          required: true
+        - label: "B-03 Original text unchanged: no silent Simplified/Traditional substitution"
+          required: true
+        - label: "B-04 No silent failures: missing audio / permission / results always say so"
+          required: true
+        - label: "B-05 No scripture text: no scripture corpus, library or sermon content"
+          required: true
+        - label: "B-07 No image uploads: on-device by default; uploading requires explicit consent"
+          required: true
+        - label: "B-08 User corrections preserved: never overwrites or rolls back manual edits"
+          required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing workarounds, or why the current design can't cover this
+    validations:
+      required: false
+
+  - type: dropdown
+    id: pr
+    attributes:
+      label: Would you send a PR?
+      options:
+        - Yes, with guidance
+        - Yes, I have an approach in mind
+        - No, suggestion only
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: References and notes
+      description: How other apps handle it, spec IDs (e.g. FR-104), notes about the sample
+    validations:
+      required: false

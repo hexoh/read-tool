@@ -1,0 +1,170 @@
+# Bug report issue form (GitHub Issue Forms syntax)
+# Note: labels must already exist under Settings -> Labels, otherwise they are not applied.
+# Suggested labels: bug, needs-triage, data, enhancement, question
+name: "Bug report"
+description: "Crashes, misrecognition, a character that does nothing when tapped, or UI glitches"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please fill in as much as you can — it is usually the difference between a fix and a guess.
+
+        **Before submitting:**
+        - Searched [existing issues](https://github.com/hexoh/read-tool/issues?q=is%3Aissue) and found no duplicate
+        - Reproduced on the latest release (older versions may already be fixed)
+        - **Security issues do not belong here** — see [SECURITY.md](https://github.com/hexoh/read-tool/blob/main/.github/SECURITY.md)
+        - No full scripture text, photos of other people, or personal data in attachments; crop or substitute if needed
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight checks
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
+        - label: I am on the latest release (or I have said that this is a self-built APK)
+          required: true
+        - label: This is not a security issue (those go through the private channel in SECURITY.md)
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown on the in-app version screen, or in the release APK filename (readtool-1.2.0.apk)
+      placeholder: "e.g. v1.2.0 (versionCode 10200)"
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS
+      description: Model / Android version / ABI; mention if it is an emulator
+      placeholder: "e.g. Redmi Note 12 / Android 13 / arm64-v8a, or Pixel 6 API 33 emulator"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_source
+    attributes:
+      label: Install source
+      options:
+        - GitHub Release
+        - Self-built (assembleDebug / assembleRelease)
+        - In-app auto-update
+        - Other (explain below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Pick the closest one; describe cross-area problems in the notes
+      options:
+        - OCR (boxes / order / missing or wrong characters)
+        - Tap-to-pronounce (no sound, or wrong sound)
+        - Reading resolution (polyphones / old vs. current / context)
+        - Character card (pinyin / zhuyin / radical / variants)
+        - Camera and gallery import
+        - Read-aloud (sequential playback / highlight / speed)
+        - Character notebook / history / lookup
+        - In-app update (check / download / install)
+        - UI rendering and font size
+        - Crash or freeze
+        - Build, install and signing
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: layout
+    attributes:
+      label: Sample layout (required for recognition issues)
+      options:
+        - Horizontal
+        - Vertical (right to left)
+        - Vertical with double-column interlinear notes
+        - Horizontal with double-column interlinear notes
+        - Handwriting / plaque / seal / signboard
+        - Not applicable
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From a cold start, step by step — where you tapped and which image you picked
+      placeholder: |
+        1. Cold start the app, stay on the home screen
+        2. Tap "Camera" and shoot sample X
+        3. Wait for the results page, tap row 3, character 5
+        4. ...
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What the correct outcome is. For readings, give the pinyin and a source so we can compare
+      placeholder: "e.g. tapping 若 in 般若 should give rě (the traditional reading), not ruò"
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead; paste error text verbatim
+    validations:
+      required: true
+
+  - type: input
+    id: frequency
+    attributes:
+      label: Reproducibility
+      placeholder: "e.g. always / about 1 in 3 / seen once"
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and screenshots
+      description: |
+        Drag screenshots straight into this field. Logs, with USB debugging enabled:
+
+        ```bash
+        adb logcat -d -s ReadTool:V AndroidRuntime:E > crash.log
+        adb bugreport bugreport.zip
+        ```
+
+        Redact any page text before uploading.
+      placeholder: "Paste the relevant log excerpt, or say which files are attached"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Attachment check
+      options:
+        - label: My attachments contain no full scripture text, no photos of other people and no personal data (redacted where needed)
+          required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Tried reinstalling or clearing the cache? Does it also happen in airplane mode? Is it one specific photo?
+    validations:
+      required: false

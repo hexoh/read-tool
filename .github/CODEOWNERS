@@ -1,0 +1,35 @@
+# CODEOWNERS
+# Syntax: <path pattern> <@user or @org/team>; the last matching rule wins.
+# Effect: automatically requests review, and makes that review mandatory when branch protection enables
+# "Require review from Code Owners".
+#
+# The repo currently has a single maintainer, so everything points at @hexoh.
+# When more maintainers join, split the paths below, e.g.:
+#   /android/app/src/main/java/com/readtool/app/ocr/  @hexoh @your-partner
+
+# Global fallback: every change needs maintainer review
+*                                   @hexoh
+
+# Domain layer and reading logic: affects results on every page, review required
+/android/domain/                                     @hexoh
+/android/app/src/main/java/com/readtool/app/ocr/     @hexoh
+/android/app/src/main/java/com/readtool/app/audio/   @hexoh
+
+# Data assets: lexicon / reading variants / word lists / audio — one wrong entry and users read it wrong
+# (red lines B-01, B-02)
+/tools/data/                        @hexoh
+/tools/out/data/                    @hexoh
+/android/app/src/main/assets/data/  @hexoh
+/android/app/src/main/assets/audio/ @hexoh
+
+# Release pipeline and signing: keys and update verification live here, change with care
+/.github/workflows/                 @hexoh
+/tools/make-keystore.sh             @hexoh
+/tools/doctor.sh                    @hexoh
+
+# Specs and community files: red lines, disclosure channel, collaboration process
+/docs/                              @hexoh
+/.github/SECURITY.md                @hexoh
+/.github/CONTRIBUTING.md            @hexoh
+/.github/CODE_OF_CONDUCT.md         @hexoh
+/.github/CODEOWNERS                 @hexoh
