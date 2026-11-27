@@ -1,224 +1,227 @@
-# 识字（read-tool）
+<div align="center">
 
-拍下书页，逐字点选、听读音；也可以直接查一个字。
-**本应用不提供、不内置任何经文正文**——只做「字与读音」这一件事，定位为繁体 / 古籍识字工具。
+# 识字 / Read-Tool
 
-这是一个 **Android 原生应用**（Kotlin + Compose + CameraX + ONNX Runtime）。
-端侧 OCR、拍照、发音全链路已在模拟器（arm64 / API 33）实测跑通。
+Snap a page, tap any character to hear it read aloud — or look up a single character.
+**This app ships no scripture text of any kind.** It does exactly one thing: characters and how they sound. Think of it as a literacy tool for Traditional Chinese and classical texts.
+
+It is an **Android native app** (Kotlin + Compose + CameraX + ONNX Runtime).
+The whole chain — on-device OCR, camera capture, pronunciation — has been verified end to end on an emulator (arm64 / API 33).
+
+[English](README.md) · [简体中文](README.zh-CN.md)
+
+</div>
 
 ---
 
-## 为什么会有这个APP
+## Why this app exists
 
-我的妈妈闲暇时间喜欢读经书或者其他的书籍，但是有时候她有些字不认识，她又不会使用手机查这个字叫什么，而且有些字也是繁体字，所以我就做了这个APP，里面包含了简体和繁体的常用字，可以当一个识字APP使用，发音使用TTS合成，有些生硬。
+My mother likes to read scriptures and other books in her spare time, but now and then she hits a character she doesn't know — and she can't look it up on a phone. Many of those characters are Traditional Chinese, too. So I built this app: it covers common Simplified and Traditional characters and doubles as a general literacy tool. Pronunciation is synthesized with TTS, so it sounds a little stiff.
 
-适用人群：老人，小学生
+Who it's for: elderly readers and primary-school kids.
 
-## 1. 快速开始
+## 1. Quick start
 
-环境要求：**JDK 21**、Android SDK（compileSdk 35 / build-tools 35.0.0）、Gradle Wrapper 8.9。
+Requirements: **JDK 21**, Android SDK (compileSdk 35 / build-tools 35.0.0), Gradle Wrapper 8.9.
 
-两处机器相关的配置，换机器时要改：
+Two machine-specific settings must be changed when you switch machines:
 
-- `android/gradle.properties` → `org.gradle.java.home` 指向本机 JDK 21
-- `android/local.properties` → `sdk.dir` 指向本机 Android SDK（该文件不入库，需本地新建）
+- `android/gradle.properties` → `org.gradle.java.home` pointing at the local JDK 21
+- `android/local.properties` → `sdk.dir` pointing at the local Android SDK (not tracked in git, create it locally)
 
 ```bash
 cd android
-./gradlew :domain:test          # 领域逻辑单元测试（19 例）
-./gradlew assembleDebug         # 产出 app/build/outputs/apk/debug/app-debug.apk
+./gradlew :domain:test          # domain logic unit tests (19 cases)
+./gradlew assembleDebug         # outputs app/build/outputs/apk/debug/app-debug.apk
 ```
 
-依赖仓库走阿里云镜像（`android/settings.gradle.kts`），无需代理。
-`debug` 含 arm64-v8a + x86_64（可跑模拟器），`release` 仅 arm64-v8a（体积更小）。
+Dependencies come from Aliyun mirrors (`android/settings.gradle.kts`), no proxy needed.
+`debug` bundles arm64-v8a + x86_64 (so it runs on emulators); `release` is arm64-v8a only (smaller).
 
 ---
 
-## 2. 目录结构
+## 2. Repository layout
 
 ```
-android/                        ← 应用本体，唯一产物
+android/                        ← the app itself, the only shipping artifact
   app/src/main/java/.../app/
-    MainActivity.kt             入口：系统相机 / 相册 Intent、OCR 调度、页面状态
-    ui/                         Compose 界面：启动页 / 首页 / 拍照 / 结果页 / 查字 / 字卡 / 主题
-    ocr/OcrEngine.kt            端侧 OCR：检测 + 识别 + 竖排旋转 + 形近字纠错
-    audio/SoundPlayer.kt        发音播放（SoundPool + TTS 兜底）
-    render/PageRenderer.kt      把文字排成可点击样张（竖排 / 横排）
-    data/AppData.kt  Store.kt   读取 assets / 本机持久化（纠错、生字本、历史）
-    update/                     自动更新：查 GitHub Releases、下载、sha256/签名校验、PackageInstaller
-    ui/update/                  更新卡片与更新页（介绍 → 授权 → 进度）
+    MainActivity.kt             entry point: system camera / gallery intents, OCR orchestration, screen state
+    ui/                         Compose UI: splash / home / camera / results / lookup / character card / theme
+    ocr/OcrEngine.kt            on-device OCR: detection + recognition + vertical-text handling + look-alike correction
+    audio/SoundPlayer.kt        pronunciation playback (SoundPool, TTS as fallback)
+    render/PageRenderer.kt      lays text out as a tappable page (vertical / horizontal)
+    data/AppData.kt  Store.kt   reads assets / local persistence (correction memory, character notebook, history)
+    update/                     in-app update: GitHub Releases check, download, sha256 + signature check, PackageInstaller
+    ui/update/                  update card and update screen (intro → permission → progress)
   app/src/main/assets/
-    models/                     PP-OCRv6 small：det 9.4MB + rec 20MB + keys.txt
-    audio/{c,w}/                1436 条 m4a（运行时读取）
-    data/                       7 个数据 json（运行时读取）
-  app/src/main/res/             主题、自适应图标（mipmap-anydpi-v26）、字符串、FileProvider 路径
-  domain/src/main/kotlin/       纯 Kotlin 领域层（零 Android 依赖）
+    models/                     PP-OCRv6 small: det 9.4MB + rec 20MB + keys.txt
+    audio/{c,w}/                1,436 m4a clips (loaded at runtime)
+    data/                       7 JSON data files (loaded at runtime)
+  app/src/main/res/             theme, adaptive icon (mipmap-anydpi-v26), strings, FileProvider paths
+  domain/src/main/kotlin/       pure-Kotlin domain layer (zero Android dependencies)
     ReadingResolver / ContextJudge / HitTest / Forms / Readings / Model
-    version/SemVer.kt           版本号解析与比较（更新检查用）
-  domain/src/test/              JUnit 测试（19 例）
+    version/SemVer.kt           version parsing and comparison (used by update checks)
+  domain/src/test/              JUnit tests (19 cases)
   build.gradle.kts  settings.gradle.kts  gradle/  gradlew
 
-tools/                          ← 数据与音频的"生产线"（不改数据不用碰）
-  data/                         人工维护的唯一源
-    readings.source.json        读音差异集（旧读 / 今读 + 出处 + TTS 同音串）
-    variants.json               异体字组
-    demo.json                   示例页文本（字表 + 说明文，无经文）
-  out/                          构建产物暂存区（见 §5）
-    data/                       7 个 json，与 android assets 的 data 同步
-    audio/{c,w}/                1436 条 m4a
-  build-data.js                 生成基线数据 → tools/out/data（⚠️ 见 §5）
-  audio/build_by_pinyin.py      按拼音聚合生成音频（当前主路径）
-  audio/build_audio.py          逐字生成音频（早期版本，保留参考）
-  ocr/verify_ocr.py             OCR 管线回归校验（Python + onnxruntime）
-  make-keystore.sh              生成 release 签名密钥 + 打印 CI Secrets
-  doctor.sh                     检查本机 JDK / SDK / 签名是否就绪（换电脑时先跑）
+tools/                          ← the "production line" for data and audio (skip unless you change data)
+  data/                         the single hand-maintained source of truth
+    readings.source.json        reading-variant set (old / current reading + source + TTS homophone string)
+    variants.json               variant character groups
+    demo.json                   sample page text (character grid + notes, no scripture)
+  out/                          staging area for build output (see §5)
+    data/                       the 7 JSON files, kept in sync with the app's assets/data
+    audio/{c,w}/                1,436 m4a clips
+  build-data.js                 generates baseline data → tools/out/data (⚠️ see §5)
+  audio/build_by_pinyin.py      aggregates audio by pinyin (current main path)
+  audio/build_audio.py          per-character audio generation (early version, kept for reference)
+  ocr/verify_ocr.py             OCR pipeline regression check (Python + onnxruntime)
+  make-keystore.sh              generates the release signing key and prints CI secrets
+  doctor.sh                     checks local JDK / SDK / signing setup (run first on a new machine)
   package.json  package-lock.json
 
 .github/workflows/
-  android-release.yml           推 tag 自动构建签名并发布 Release（见 docs/release.md）
+  android-release.yml           builds, signs and publishes a Release on tag push (see docs/release.md)
 
-docs/                           ← 规格与设计记录
-  feature.md                    需求规格：功能要求 FR-101~505、产品红线 B-01~B-08
-  ui-design.md                  UI 设计规格（色板被 Theme.kt 引用）
-  brand.md                      图标与启动页：标记几何、色彩、用法、资产与导出
-  audio-pack.md                 音频索引契约与转正路径
-  release.md                    打包与发版：签名、Secrets、本地打包、换机自检
-  update-and-versioning.md      自动升级方案：版本号规则、GitHub Releases 检查、下载安装
+docs/                           ← specs and design notes (written in Chinese)
+  feature.md                    requirements: FR-101~505, product red lines B-01~B-08
+  ui-design.md                  UI spec (the palette is referenced by Theme.kt)
+  brand.md                      icon and splash: mark geometry, color, usage, assets and export
+  audio-pack.md                 audio index contract and promotion path
+  release.md                    packaging and shipping: signing, secrets, local builds, new-machine checks
+  update-and-versioning.md      auto-update plan: versioning rules, GitHub Releases check, download and install
 
-design/                         ← 品牌资产（改图标时用，日常开发不碰）
-  logo/                         主标记 / 前层 / 单色 / 横竖组合（SVG 母版）
-  preview.html                  一页看全：尺寸阶梯、桌面 mask、启动页、否决稿
-  render-icons.sh               SVG → res/mipmap-*、商店 512 图标、预览图
-  store/ play-icon-512.png      商店列表图标
-  out/                          文档与预览用图（1024 标记、横竖组合）
+design/                         ← brand assets (only when changing the icon; not part of daily work)
+  logo/                         primary mark / foreground / monochrome / horizontal and vertical lockups (SVG masters)
+  preview.html                  everything on one page: size ladder, desktop mask, splash screen, rejected drafts
+  render-icons.sh               SVG → res/mipmap-*, store 512 icon, preview images
+  store/ play-icon-512.png      store listing icon
+  out/                          images for docs and previews (1024 mark, lockups)
 ```
 
-> `docs/` 里的规格是 2026-11-16/17 的规划版本，实现过程中有调整（如读音默认策略）。
-> **内容与代码冲突时，以代码和本 README 为准。**
+> The specs under `docs/` are the 2026-11-16/17 planning versions; implementation diverged in places (e.g. the default reading policy).
+> **When the docs and the code disagree, the code and this README win.**
 
-> 网页原型（原 `app/` 目录）与网页端测试已删除，仓库只保留 Android 应用。
+> The web prototype (the old `app/` directory) and its tests have been removed; the repo holds only the Android app.
 
 ---
 
-## 3. 功能一览
+## 3. Feature overview
 
-| 能力 | 落点 |
+| Capability | Where it lives |
 | --- | --- |
-| 拍照 / 相册导入 → 端侧 OCR → 结果页全链路 | `ocr/OcrEngine.kt` + `MainActivity.kt` |
-| 竖排 / 横排识别、字级切框、照片做底图 + 字框叠加校准 | `OcrEngine.kt` + `ui/ResultScreen.kt` + `render/PageRenderer.kt` |
-| 点字发音：最近框中心命中、连点打断、TTS 兜底 | `domain/HitTest.kt` + `audio/SoundPlayer.kt` |
-| 字卡：字形 / 拼音 / 注音 / 部首笔画 / Unicode / 无录音提示 | `ui/CharCard.kt` |
-| 多音字与旧读 / 今读双音堆叠、词条联动 | `domain/ReadingResolver.kt` |
-| 朗读：串播、高亮跟随、语速 0.5–1.5x、缺音频 Toast | `ui/ResultScreen.kt` + `SoundPlayer.kt` |
-| 三级读音判定：词条 → 单字差异集 → 现代音（永不空） | `domain/ReadingResolver.kt` + `Readings.kt` |
-| 块级语境判定（加权证据 + 保守阈值） | `domain/ContextJudge.kt` |
-| 形近字纠错（词表 + 形近字表约束）、逐字把握度提示 | `OcrEngine.correctText()` + `confusables.json` |
-| 简繁异体三视图 | `domain/Forms.kt` |
-| 本机纠错记忆、生字本、历史、查字 | `data/Store.kt` + `ui/LookupScreen.kt` |
+| Camera / gallery import → on-device OCR → results page, end to end | `ocr/OcrEngine.kt` + `MainActivity.kt` |
+| Vertical / horizontal recognition, character-level boxes, photo underlay with box overlay for calibration | `OcrEngine.kt` + `ui/ResultScreen.kt` + `render/PageRenderer.kt` |
+| Tap a character to hear it: nearest box-center hit test, tap-to-interrupt, TTS fallback | `domain/HitTest.kt` + `audio/SoundPlayer.kt` |
+| Character card: glyph / pinyin / zhuyin / radical and stroke count / Unicode / missing-audio hint | `ui/CharCard.kt` |
+| Polyphonic characters, stacked old/current readings, entry linkage | `domain/ReadingResolver.kt` |
+| Read-aloud: sequential playback, follow-along highlight, 0.5–1.5x speed, toast when audio is missing | `ui/ResultScreen.kt` + `SoundPlayer.kt` |
+| Three-tier reading resolution: entry → single-character variant set → modern reading (never empty) | `domain/ReadingResolver.kt` + `Readings.kt` |
+| Block-level context judging (weighted evidence + conservative thresholds) | `domain/ContextJudge.kt` |
+| Look-alike correction (word list + look-alike table constraints), per-character confidence hints | `OcrEngine.correctText()` + `confusables.json` |
+| Simplified / traditional / variant three-way view | `domain/Forms.kt` |
+| Local correction memory, character notebook, history, lookup | `data/Store.kt` + `ui/LookupScreen.kt` |
 
 ---
 
-## 4. 数据资产
+## 4. Data assets
 
-| 项 | 规模 | 说明 |
+| Item | Scale | Notes |
 | --- | --- | --- |
-| 字库 `lexicon.json` | 15,444 字 | GB2312 一二级 + BIG5 繁体 |
-| 通用读音 `pinyin.json` | 20,167 字 | 兜底读音，未经审定 |
-| 音频包 | 1,436 条 m4a（8.9 MB） | 单字 1,312（按 1,280 个拼音聚合）+ 词条 124 |
-| 读音差异集 `readings.source.json` | 105 词条 + 16 差异字 | 旧读 / 今读的唯一人工入口 |
-| 语境词表 `context-terms.json` | ritual 139 + formulas | 诵读词组 + 纠错依据 |
-| 形近字表 `confusables.json` | 27 组 / 77 字 | **仅 Android 有**，手工维护，非脚本生成 |
-| OCR 模型 | det 9.4MB + rec 20MB | PP-OCRv6 small ONNX，Apache-2.0 |
+| Lexicon `lexicon.json` | 15,444 characters | GB2312 level 1 + 2, plus BIG5 Traditional |
+| General readings `pinyin.json` | 20,167 characters | fallback readings, unaudited |
+| Audio pack | 1,436 m4a clips (8.9 MB) | 1,312 single characters (aggregated over 1,280 pinyin syllables) + 124 entries |
+| Reading variants `readings.source.json` | 105 entries + 16 variant characters | the only manual entry point for old / current readings |
+| Context term list `context-terms.json` | ritual 139 + formulas | chant phrases + correction evidence |
+| Look-alike table `confusables.json` | 27 groups / 77 characters | **Android only**, hand-maintained, not script-generated |
+| OCR models | det 9.4MB + rec 20MB | PP-OCRv6 small ONNX, Apache-2.0 |
 
-> **数据状态**：字库扩容部分的读音与全部音频均为 `draft-tts`（Tingting 合成草稿音），
-> 读音未经审定顾问复核。发版前需按 `docs/audio-pack.md §6` 转正。
+> **Data status**: readings for the expanded lexicon and all audio are `draft-tts` (Tingting synthesis drafts),
+> and the readings have not been reviewed by an auditing consultant. Promote them per `docs/audio-pack.md §6` before release.
 
 ---
 
-## 5. 数据与音频构建（改数据前必读）
+## 5. Data and audio builds (read this before touching data)
 
-数据流向：
+Data flow:
 
 ```
-tools/data/*.json  →  构建脚本  →  tools/out/{data,audio}  →  手动复制  →  android/.../assets/
+tools/data/*.json  →  build scripts  →  tools/out/{data,audio}  →  manual copy  →  android/.../assets/
 ```
 
-### 5.1 ⚠️ `build-data.js` 只重建 686 字基线
+### 5.1 ⚠️ `build-data.js` only rebuilds the 686-character baseline
 
-当前 15,444 字库是**后期扩充产物**，不由 `build-data.js` 产出。直接重跑会用 686 字基线覆盖，
-脚本已内置防呆闸门，检测到回退会中止：
+The current 15,444-character lexicon is the product of a later expansion and is **not** produced by `build-data.js`. Re-running it would overwrite the lexicon with the 686-character baseline. The script has a built-in guard that aborts on regression:
 
 ```
 [已中止] 现有 lexicon 15444 字，本脚本将生成 686 字。
 ```
 
-确需回退到基线才加 `--force`。**日常改读音 / 词表，请直接编辑 `tools/out/data/` 下的 json。**
+Only add `--force` if you genuinely intend to roll back to the baseline. **For day-to-day reading or word-list changes, edit the JSON under `tools/out/data/` directly.**
 
-### 5.2 音频
+### 5.2 Audio
 
 ```bash
-python3 tools/audio/build_by_pinyin.py --workers 6   # 读 lexicon，按拼音聚合，断点续跑
+python3 tools/audio/build_by_pinyin.py --workers 6   # reads the lexicon, aggregates by pinyin, resumable
 ```
 
-> `build_audio.py` 是早期逐字版本，读 `tools/out/data/audio-plan.json`（仅 826 条基线）。
-> **不要对它加 `--force`**：会按基线清单重建 `audio-index.json`，把 15600 条索引打回 826 条。
+> `build_audio.py` is the early per-character version; it reads `tools/out/data/audio-plan.json` (826-entry baseline only).
+> **Do not pass `--force`**: it would rebuild `audio-index.json` from that baseline list and knock the 15,600-entry index back to 826.
 
-### 5.3 产物同步到 App
+### 5.3 Syncing build output into the app
 
-构建脚本写的是 `tools/out/`，App 读的是 `android/.../assets/`，两者需手动同步：
+Build scripts write to `tools/out/`; the app reads `android/.../assets/`. Sync them by hand:
 
 ```bash
 cp -R tools/out/data/.  android/app/src/main/assets/data/
 cp -R tools/out/audio/. android/app/src/main/assets/audio/
-# audio-plan.json 只给旧脚本用，App 不需要，可不复制
+# audio-plan.json is only for the old script; the app doesn't need it, so you can skip it
 ```
 
-OCR 模型或参数调整后，用 `python3 tools/ocr/verify_ocr.py` 做横排 / 竖排回归。
+After changing OCR models or parameters, run `python3 tools/ocr/verify_ocr.py` for horizontal / vertical regression.
 
 ---
 
-## 6. 测试
+## 6. Tests
 
 ```bash
-cd android && ./gradlew :domain:test     # 19 例：读音判定 / 阅读顺序 / 语境 / 字形 / 命中
+cd android && ./gradlew :domain:test     # 19 cases: reading resolution / reading order / context / glyph forms / hit testing
 ```
 
 ---
 
-## 7. 打包与发版
+## 7. Packaging and releases
 
-推 `vX.Y.Z` tag 会自动构建、签名并发 Release：
+Pushing a `vX.Y.Z` tag builds, signs and publishes a Release automatically:
 
 ```bash
 git tag v1.2.0 && git push origin v1.2.0
 ```
 
-`versionName` 取自 tag，`versionCode` 由 tag 推导（`v1.2.0 → 10200`），并由 CI 保证比线上
-最新一条更大 —— 手写 build.gradle 里的版本号是不必要的，也不被 CI 采纳。
-Release 会同时产出 `readtool-<版本>.apk` 与 `.apk.sha256`，后者供 App 内更新校验。
+`versionName` comes from the tag, and `versionCode` is derived from it (`v1.2.0 → 10200`), with CI guaranteeing it is higher than the latest published one — hand-editing the version in `build.gradle` is unnecessary and CI won't honour it.
+Each Release ships both `readtool-<version>.apk` and `.apk.sha256`, the latter used for in-app update verification.
 
-App 自己也能更新：冷启动查一次 GitHub Releases（6h 节流），有新版本时首页出现卡片，
-点下去下载 → 校验签名 → 拉起系统安装器。设计取舍见
-**[docs/update-and-versioning.md](docs/update-and-versioning.md)**。
+The app can update itself too: on cold start it checks GitHub Releases once (throttled to 6h), shows a card on the home screen when a new version exists, then downloads → verifies the signature → hands off to the system installer. Design rationale in
+**[docs/update-and-versioning.md](docs/update-and-versioning.md)**.
 
-签名密钥的准备（三种接入方式）、GitHub Secrets、本地手动打包、换电脑后的环境恢复
-与 `tools/doctor.sh` 自检，全部写在 **[docs/release.md](docs/release.md)**。
+Signing-key setup (three ways to wire it in), GitHub Secrets, manual local builds, environment recovery after switching machines, and the `tools/doctor.sh` self-check are all documented in
+**[docs/release.md](docs/release.md)**.
 
-## 8. 已知限制
+## 8. Known limitations
 
-- **读音审定**：15,444 字读音多为 fallback，未逐字审定；生僻 / 佛经字的旧读覆盖不足。
-- **发音**：按拼音聚合的草稿 TTS 音，同音字完全一样；非真人录音，未做 LUFS 响度归一。
-- **OCR 形近字**：`般→股`、`罣→罢`、`觀→覲`、`自→目` 等偶发误识，tiny 容量所限；已用词表 + 形近字表兜住大部分，不保证全对。
-- **词表纠错**：只对长度 ≥4 且形近的字生效，3 字词不参与，仍有低概率误纠。
-- **拍照历史**：依赖 `cacheDir` 临时图片，被系统清理后重开拍照页会回退到手动录入。
-- **识别耗时**：约 2–3 秒，略高于早期 ≤2s 目标。
-- **词级释义**：字卡无释义区（规格 Q-2 未决，按「不做」处理）。
+- **Reading review**: most of the 15,444 readings are fallbacks and have not been audited character by character; old readings for rare and Buddhist-scripture characters are under-covered.
+- **Pronunciation**: draft TTS audio aggregated by pinyin — homophones sound identical; not human recordings, and no LUFS loudness normalization.
+- **OCR look-alikes**: occasional confusion such as `般→股`, `罣→罢`, `觀→覲`, `自→目` — a limit of the tiny model. The word list plus look-alike table catch most cases but not all.
+- **Word-list correction**: only applies to runs of 4+ characters with look-alike candidates; 3-character terms are skipped, so a low-probability miscorrection remains possible.
+- **Photo history**: relies on temporary images in `cacheDir`; if the system clears them, reopening the camera screen falls back to manual entry.
+- **Recognition latency**: roughly 2–3 seconds, slightly above the early ≤2s target.
+- **Word-level definitions**: the character card has no definition section (spec question Q-2 is still open, treated as out of scope).
 
 ---
 
-## 9. 许可与合规
+## 9. License and compliance
 
-- 端侧 OCR：PaddleOCR PP-OCRv6（Apache-2.0，商用免费）+ ONNX Runtime（Apache-2.0）。
-- 音频为 macOS 内置 Tingting 语音合成的草稿音，替换真人录音前需确认授权。
-- 应用不内置经文正文、不做经文库 / 检索，以降低《互联网宗教信息服务许可证》相关风险。
-- 详细的需求边界与产品红线见 `docs/feature.md §4`。
+- On-device OCR: PaddleOCR PP-OCRv6 (Apache-2.0, free for commercial use) + ONNX Runtime (Apache-2.0).
+- Audio is draft synthesis from the macOS built-in Tingting voice; licensing must be confirmed before swapping in human recordings.
+- The app ships no scripture text and has no scripture library or search, to reduce risk around China's Internet Religious Information Service Permit.
+- Detailed requirement boundaries and product red lines: `docs/feature.md §4`.
