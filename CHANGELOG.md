@@ -8,6 +8,17 @@
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- Release notes now come from this file: `tools/extract-release-notes.sh` copies the matching
+  `## [x.y.z]` section into the GitHub Release body, replacing `generate_release_notes` (which only
+  listed commit titles — the first release ended up with nothing but a `Full Changelog` link).
+  A missing section fails the build instead of publishing an empty release page
+
+---
+
 ## [1.0.0] - 2026-11-30
 
 首次公开发布。Android 端首发包，arm64-v8a，minSdk 26。

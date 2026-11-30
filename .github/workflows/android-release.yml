@@ -125,11 +125,22 @@ jobs:
           sha256sum "readtool-$NAME.apk" > "readtool-$NAME.apk.sha256"
           ls -lh readtool-*
 
+      # Release 正文来自 CHANGELOG.md 的对应版本段落，不是 GitHub 那份「按 commit 自动生成」的
+      # 列表（后者从不读仓库里的 CHANGELOG，首次发版甚至只剩一行 Full Changelog 链接）。
+      # 抽不到内容时脚本以非 0 退出，这一步会直接红掉 —— 空正文的 Release 不会报警，只会
+      # 等人来问「为什么发布页什么都没有」。
+      - name: Extract release notes from CHANGELOG
+        run: |
+          bash tools/extract-release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
+          echo "----- 将写入 Release 的正文 -----"
+          cat "$RUNNER_TEMP/release-notes.md"
+          echo "---------------------------------"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          body_path: ${{ runner.temp }}/release-notes.md
           files: |
             readtool-*.apk
             readtool-*.apk.sha256
-          generate_release_notes: true
           fail_on_unmatched_files: true
