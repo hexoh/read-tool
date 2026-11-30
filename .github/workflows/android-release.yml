@@ -26,8 +26,13 @@ jobs:
           java-version: '21'
           cache: gradle
 
+      # v3 会执行 `sdkmanager tools`，而 Google 已把旧的 tools 包从 SDK 仓库移除，
+      # 表现为 "Failed to find package 'tools'"。v4.0.2 起修掉了这个调用（PR #538）。
+      # 显式列出要装的包，避免依赖 runner 预装版本与 Gradle 自动下载。
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Restore keystore from secrets
         env:
