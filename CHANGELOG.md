@@ -8,28 +8,9 @@
 
 ---
 
-## [Unreleased]
+## [1.0.0] - 2026-11-30
 
-### Added
-
-- Community files: `.github/SECURITY.md`, `.github/CONTRIBUTING.md`, `.github/CODE_OF_CONDUCT.md`, `CHANGELOG.md`,
-  `.github/CODEOWNERS`
-- Issue forms: bug report, feature request, reading / glyph data correction, plus a picker (`config.yml`) with private
-  vulnerability reporting and documentation links
-- Pull request template with product red-line and data-sync checks
-- Bilingual README: `README.zh-CN.md` (Chinese, authoritative) and `README.md` (English mirror), with centered title and
-  language switcher
-
-### Changed
-
-- The former `README.md` was renamed to `README.zh-CN.md`; the English README is now the default `README.md`
-
----
-
-## [0.1.0] - `[TO FILL: first public release date]`
-
-> The repository has no tags yet, so this section describes what `main` can do today. Replace the placeholder date once the
-> first release ships.
+首次公开发布。Android 端首发包，arm64-v8a，minSdk 26。
 
 ### Added
 
@@ -55,6 +36,20 @@
 - **Tooling**: GitHub Actions builds, signs and publishes a release on tag push; `tools/doctor.sh` for new-machine checks
 - **Docs**: six specs under `docs/` (requirements and red lines, UI, brand, audio pack, releases, auto-update)
 
+### Changed
+
+- The former `README.md` was renamed to `README.zh-CN.md`; the English README is now the default `README.md`
+
+### Community
+
+- Community files: `.github/SECURITY.md`, `.github/CONTRIBUTING.md`, `.github/CODE_OF_CONDUCT.md`, `CHANGELOG.md`,
+  `.github/CODEOWNERS`
+- Issue forms: bug report, feature request, reading / glyph data correction, plus a picker (`config.yml`) with private
+  vulnerability reporting and documentation links
+- Pull request template with product red-line and data-sync checks
+- Bilingual README: `README.zh-CN.md` (Chinese, authoritative) and `README.md` (English mirror), with centered title and
+  language switcher
+
 ### Known limitations
 
 - Most of the 15,444 readings are fallbacks and unaudited; old readings for rare and Buddhist-scripture characters are
@@ -67,7 +62,5 @@
 
 ---
 
-<!-- After the first release, uncomment and fix the versions:
-[Unreleased]: https://github.com/hexoh/read-tool/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/hexoh/read-tool/releases/tag/v0.1.0
--->
+[Unreleased]: https://github.com/hexoh/read-tool/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/hexoh/read-tool/releases/tag/v1.0.0

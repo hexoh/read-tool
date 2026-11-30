@@ -21,7 +21,7 @@ val keystoreProps = Properties().apply {
 // 版本号：单一真源是 git tag。CI 传 -PversionName=1.4.2，这里推导 versionCode。
 // 公式与 domain 的 SemVer.toCode() 一致（major*10000+minor*100+patch），有单测锁住。
 // 详见 docs/update-and-versioning.md §2。
-val vName = (project.findProperty("versionName") as String?)?.removePrefix("v") ?: "0.1.0"
+val vName = (project.findProperty("versionName") as String?)?.removePrefix("v") ?: "1.0.0"
 val vCode = (project.findProperty("versionCode") as String?)?.toInt() ?: run {
     val p = vName.split('.').map { it.toIntOrNull() ?: 0 }
     p.getOrElse(0) { 0 } * 10000 + p.getOrElse(1) { 0 } * 100 + p.getOrElse(2) { 0 }
