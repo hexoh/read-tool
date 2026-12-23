@@ -10,8 +10,14 @@
 
 ## [Unreleased]
 
+---
+
+## [1.0.1] - 2026-12-23
+
 ### Fixed
 
+- Fix #1 bug
+- Adjusted button display and width, and addressed an issue where some pages would scroll
 - Release notes now come from this file: `tools/extract-release-notes.sh` copies the matching
   `## [x.y.z]` section into the GitHub Release body, replacing `generate_release_notes` (which only
   listed commit titles — the first release ended up with nothing but a `Full Changelog` link).
@@ -77,5 +83,6 @@
 
 ---
 
-[Unreleased]: https://github.com/hexoh/read-tool/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/hexoh/read-tool/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/hexoh/read-tool/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/hexoh/read-tool/releases/tag/v1.0.0
