@@ -453,7 +453,13 @@ fun SettingsScreen(
             Spacer(Modifier.height(16.dp))
             GroupTitle("数据与语音")
             InfoRow("发音包", "${data.audio.size} 条 · 版本 ${data.audioVersion}", if (data.audioDraft) "草稿音" else "正式")
-            InfoRow("读音差异集", "${data.readings.words.size} 条词条 · ${data.readings.chars.size} 个差异字", data.readings.words.size.toString())
+            val diffWordCount = data.readings.words.count { it.diff }
+            val polyWordCount = data.readings.words.size - diffWordCount
+            InfoRow(
+                "读音词条",
+                "$diffWordCount 条旧/今读 · $polyWordCount 条多音语境 · ${data.readings.chars.size} 个差异字",
+                data.readings.words.size.toString(),
+            )
             Text(
                 "当前发音为 TTS 草稿音，多音字用同音字串控制读音，未经审定，不能作为发版读音。",
                 fontSize = 11.sp, color = Ink3, lineHeight = 18.sp, modifier = Modifier.padding(vertical = 8.dp),

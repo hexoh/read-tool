@@ -188,7 +188,81 @@ function main() {
   }
   audio.items = items;
 
-  // ---- 3. readings.words 标 kind ----
+  // ---- 3. 合并现代多音词条 + 标 kind ----
+  const polyWordsPath = path.join(ROOT, "tools", "data", "poly-words.json");
+  let polyWordsAdded = 0;
+  // 先移除上次自动合并的词条，保证重跑生成脚本后能同步删改
+  readings.words = (readings.words || []).filter(
+    (w) => !String(w.src || "").startsWith("现代多音词条（") &&
+      !String(w.src || "").startsWith("古文名篇词条（")
+  );
+  if (fs.existsSync(polyWordsPath)) {
+    const srcWords = JSON.parse(fs.readFileSync(polyWordsPath, "utf8")).words || [];
+    const have = new Set((readings.words || []).map((w) => w.w));
+    for (const [w, py, tag] of srcWords) {
+      if (!w || !py || have.has(w)) continue;
+      readings.words.push({
+        w, old: py, modern: py,
+        src: "现代多音词条（" + (tag || "pinyin-pro") + "）",
+        kind: "poly", diff: false,
+      });
+      have.add(w);
+      polyWordsAdded++;
+    }
+  }
+
+  // ---- 3b. 古文名篇词条（只收读音经字库多音表校验、且确实多音/异读的语境）----
+  const classicPath = path.join(ROOT, "tools", "data", "classic-words.json");
+  let classicAdded = 0, classicSkipped = 0, classicInvalid = 0;
+  if (fs.existsSync(classicPath)) {
+    const classic = JSON.parse(fs.readFileSync(classicPath, "utf8"));
+    const have = new Set((readings.words || []).map((w) => w.w));
+    const knownOf = (c) => {
+      const info = lex[c];
+      if (!info) return null;
+      return [info.p, ...((info.poly || []).map((r) => r.p))].filter(Boolean);
+    };
+    for (const t of classic.texts || []) {
+      for (const [w, py] of t.words || []) {
+        if (!w || !py || have.has(w)) { classicSkipped++; continue; }
+        const cs = [...w];
+        const syl = py.trim().split(/\s+/);
+        // 长句不做词条（控制匹配开销与误命中；已收的词条足够覆盖语境）
+        if (cs.length > 6) { classicSkipped++; continue; }
+        if (cs.length !== syl.length) {
+          classicInvalid++;
+          console.warn(`跳过（音节数不符）${t.title}「${w}」${py}`);
+          continue;
+        }
+        let valid = true, dis = false, hasPoly = false;
+        for (let i = 0; i < cs.length; i++) {
+          const known = knownOf(cs[i]);
+          const info = lex[cs[i]];
+          if (!known || !known.includes(syl[i])) { valid = false; break; }
+          if (info.poly && info.poly.length > 1) {
+            hasPoly = true;
+            if (syl[i] !== info.p) dis = true;
+          }
+        }
+        if (!valid) {
+          classicInvalid++;
+          console.warn(`跳过（读音不在字库多音表）${t.title}「${w}」${py}`);
+          continue;
+        }
+        // 无读音差异的长句没有判定价值，跳过；短词保留用于「此处读」标注
+        if (!dis && !(hasPoly && cs.length <= 4)) { classicSkipped++; continue; }
+        readings.words.push({
+          w, old: py, modern: py,
+          src: `古文名篇词条（${t.title}）`,
+          kind: "poly", diff: false,
+        });
+        have.add(w);
+        classicAdded++;
+      }
+    }
+  }
+  readings.words.sort((a, b) => b.w.length - a.w.length || (a.w < b.w ? -1 : a.w > b.w ? 1 : 0));
+
   let diffWords = 0, contextWords = 0;
   for (const w of readings.words || []) {
     if (!w.kind) w.kind = w.diff ? "diff" : "poly";
@@ -197,7 +271,7 @@ function main() {
 
   console.log(`多音字：${polyChars} 字 / ${polyReadings} 个读音（本次新增 ${addedChars} 字）`);
   console.log(`音频索引 py:*：新增 ${pyAdded} 条，总条目 ${Object.keys(items).length}；覆盖拼音 ${primaryPinyin.size} 个`);
-  console.log(`词条 kind：diff ${diffWords} / poly ${contextWords}`);
+  console.log(`词条 kind：diff ${diffWords} / poly ${contextWords}（现代 ${polyWordsAdded} 条，古文 ${classicAdded} 条；跳过 ${classicSkipped}，校验未过 ${classicInvalid}）`);
 
   if (DRY) { console.log("[dry] 未写文件"); return; }
 

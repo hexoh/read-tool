@@ -116,6 +116,7 @@ class PolyphoneCandidateTest {
         words = listOf(
             WordEntry("般若", "bō rě", "bān ruò", "梵 prajñā", "diff"),
             WordEntry("银行", "yín háng", "yín háng", "多音字词条", "poly"),
+            WordEntry("处理", "chǔ lǐ", "chǔ lǐ", "现代多音词条", "poly"),
             WordEntry("兴尽", "xìng jìn", "xìng jìn", "文言多音词条", "poly"),
         ),
         chars = mapOf("般" to CharDiff(Variant("bō", "ㄅㄛ"), Variant("bān", "ㄅㄢ"), "般若读 bō")),
@@ -129,6 +130,8 @@ class PolyphoneCandidateTest {
             "行" to CharInfo(p = "xíng", z = "ㄒㄧㄥˊ", poly = listOf(PolyReading("xíng", "ㄒㄧㄥˊ"), PolyReading("háng", "ㄏㄤˊ"))),
             "兴" to CharInfo(p = "xīng", z = "ㄒㄧㄥ", poly = listOf(PolyReading("xīng", "ㄒㄧㄥ"), PolyReading("xìng", "ㄒㄧㄥˋ"))),
             "尽" to CharInfo(p = "jìn", z = "ㄐㄧㄣˋ"),
+            "处" to CharInfo(p = "chù", z = "ㄔㄨˋ", poly = listOf(PolyReading("chù", "ㄔㄨˋ"), PolyReading("chǔ", "ㄔㄨˇ"))),
+            "理" to CharInfo(p = "lǐ", z = "ㄌㄧˇ"),
         ),
     )
     private val r = ReadingResolver(read, lex)
@@ -184,6 +187,27 @@ class PolyphoneCandidateTest {
     }
 
     @Test
+    fun `现代多音词条处理按词内读音给出并命中拼音音频`() {
+        val p = page("处", "理")
+        val res = r.resolve(p, p.chars[0], "general")
+        assertEquals(MatchType.PHRASE, res.matchType)
+        assertEquals("chǔ", res.primarySyllable)
+        assertEquals("chǔ lǐ", res.p)
+        assertEquals("此处读", res.label)
+        assertTrue(res.audioIds.contains("py:chǔ"))
+        assertTrue(res.candidates.any { it.p == "chù" })
+    }
+
+    @Test
+    fun `未命中词条时多音字仍回落默认主音，不猜读音`() {
+        val p = page("处")
+        val res = r.resolve(p, p.chars[0], "general")
+        assertEquals(MatchType.PLAIN, res.matchType)
+        assertEquals("chù", res.p)
+        assertEquals(listOf("chù", "chǔ"), res.candidates.map { it.p })
+    }
+
+    @Test
     fun `差异词候选包含旧读今读与第三读音`() {
         val p = page("般", "若")
         val res = r.resolve(p, p.chars[0], "general")
@@ -191,6 +215,68 @@ class PolyphoneCandidateTest {
         assertEquals(listOf("bō", "bān", "pán"), res.candidates.map { it.p })
         assertEquals("旧读", res.candidates[0].label)
         assertEquals("今读", res.candidates[1].label)
+    }
+}
+
+class ClassicWordsTest {
+    private val read = Readings(
+        words = listOf(
+            WordEntry("序属", "xù zhǔ", "xù zhǔ", "古文名篇词条（滕王阁序）", "poly"),
+            WordEntry("吴会", "wú kuài", "wú kuài", "古文名篇词条（滕王阁序）", "poly"),
+            WordEntry("宁移", "nìng yí", "nìng yí", "古文名篇词条（滕王阁序）", "poly"),
+            WordEntry("处涸辙", "chǔ hé zhé", "chǔ hé zhé", "古文名篇词条（滕王阁序）", "poly"),
+        ),
+        chars = emptyMap(),
+        polyphones = emptyMap(),
+    )
+    private val lex = Lexicon(
+        mapOf(
+            "序" to CharInfo(p = "xù", z = "ㄒㄩˋ"),
+            "属" to CharInfo(p = "shǔ", z = "ㄕㄨˇ", poly = listOf(PolyReading("shǔ", "ㄕㄨˇ"), PolyReading("zhǔ", "ㄓㄨˇ"))),
+            "吴" to CharInfo(p = "wú", z = "ㄨˊ"),
+            "会" to CharInfo(p = "huì", z = "ㄏㄨㄟˋ", poly = listOf(PolyReading("huì", "ㄏㄨㄟˋ"), PolyReading("kuài", "ㄎㄨㄞˋ"))),
+            "宁" to CharInfo(p = "níng", z = "ㄋㄧㄥˊ", poly = listOf(PolyReading("níng", "ㄋㄧㄥˊ"), PolyReading("nìng", "ㄋㄧㄥˋ"))),
+            "移" to CharInfo(p = "yí", z = "ㄧˊ"),
+            "处" to CharInfo(p = "chù", z = "ㄔㄨˋ", poly = listOf(PolyReading("chù", "ㄔㄨˋ"), PolyReading("chǔ", "ㄔㄨˇ"))),
+            "涸" to CharInfo(p = "hé", z = "ㄏㄜˊ"),
+            "辙" to CharInfo(p = "zhé", z = "ㄓㄜˊ"),
+        ),
+    )
+    private val r = ReadingResolver(read, lex)
+
+    @Test
+    fun `古文词条序属读 zhǔ 并命中拼音音频`() {
+        val p = page("序", "属")
+        val res = r.resolve(p, p.chars[1], "general")
+        assertEquals(MatchType.PHRASE, res.matchType)
+        assertEquals("zhǔ", res.primarySyllable)
+        assertEquals("序属", res.phrase)
+        assertEquals("此处读", res.label)
+        assertTrue(res.audioIds.contains("py:zhǔ"))
+        assertTrue(res.candidates.any { it.p == "shǔ" })
+    }
+
+    @Test
+    fun `古文词条吴会读 kuài、宁移读 nìng`() {
+        val p1 = page("吴", "会")
+        val r1 = r.resolve(p1, p1.chars[1], "general")
+        assertEquals("kuài", r1.primarySyllable)
+        assertEquals("此处读", r1.label)
+
+        val p2 = page("宁", "移")
+        val r2 = r.resolve(p2, p2.chars[0], "general")
+        assertEquals("nìng", r2.primarySyllable)
+        assertTrue(r2.audioIds.contains("py:nìng"))
+    }
+
+    @Test
+    fun `三字古文词条处涸辙整词命中，首字读 chǔ`() {
+        val p = page("处", "涸", "辙")
+        val res = r.resolve(p, p.chars[0], "general")
+        assertEquals(MatchType.PHRASE, res.matchType)
+        assertEquals("chǔ", res.primarySyllable)
+        assertEquals("处涸辙", res.phrase)
+        assertEquals("chǔ hé zhé", res.readings.first().p)
     }
 }
 
