@@ -194,7 +194,9 @@ function main() {
   // 先移除上次自动合并的词条，保证重跑生成脚本后能同步删改
   readings.words = (readings.words || []).filter(
     (w) => !String(w.src || "").startsWith("现代多音词条（") &&
-      !String(w.src || "").startsWith("古文名篇词条（")
+      !String(w.src || "").startsWith("古文名篇词条（") &&
+      !String(w.src || "").startsWith("四字词条（") &&
+      !String(w.src || "").startsWith("古文成语词条（")
   );
   if (fs.existsSync(polyWordsPath)) {
     const srcWords = JSON.parse(fs.readFileSync(polyWordsPath, "utf8")).words || [];
@@ -261,6 +263,33 @@ function main() {
       }
     }
   }
+  // ---- 3c. 古文成语词条（补足古文词条到 500；由 build-classic-idioms.js 生成）----
+  const idiomPath = path.join(ROOT, "tools", "data", "classic-idioms.json");
+  let idiomAdded = 0;
+  if (fs.existsSync(idiomPath)) {
+    const srcIdioms = JSON.parse(fs.readFileSync(idiomPath, "utf8")).words || [];
+    const have = new Set((readings.words || []).map((w) => w.w));
+    for (const [w, py] of srcIdioms) {
+      if (!w || !py || have.has(w)) continue;
+      const cs = [...w];
+      const syl = py.trim().split(/\s+/);
+      if (cs.length !== syl.length) continue;
+      const ok = cs.every((c, i) => {
+        const info = lex[c];
+        if (!info) return false;
+        const known = [info.p, ...((info.poly || []).map((r) => r.p))].filter(Boolean);
+        return known.includes(syl[i]);
+      });
+      if (!ok) continue;
+      readings.words.push({
+        w, old: py, modern: py,
+        src: "四字词条（成语/固定短语）",
+        kind: "poly", diff: false,
+      });
+      have.add(w);
+      idiomAdded++;
+    }
+  }
   readings.words.sort((a, b) => b.w.length - a.w.length || (a.w < b.w ? -1 : a.w > b.w ? 1 : 0));
 
   let diffWords = 0, contextWords = 0;
@@ -271,7 +300,7 @@ function main() {
 
   console.log(`多音字：${polyChars} 字 / ${polyReadings} 个读音（本次新增 ${addedChars} 字）`);
   console.log(`音频索引 py:*：新增 ${pyAdded} 条，总条目 ${Object.keys(items).length}；覆盖拼音 ${primaryPinyin.size} 个`);
-  console.log(`词条 kind：diff ${diffWords} / poly ${contextWords}（现代 ${polyWordsAdded} 条，古文 ${classicAdded} 条；跳过 ${classicSkipped}，校验未过 ${classicInvalid}）`);
+  console.log(`词条 kind：diff ${diffWords} / poly ${contextWords}（现代 ${polyWordsAdded} 条，古文名篇 ${classicAdded} 条，四字词条 ${idiomAdded} 条；跳过 ${classicSkipped}，校验未过 ${classicInvalid}）`);
 
   if (DRY) { console.log("[dry] 未写文件"); return; }
 
