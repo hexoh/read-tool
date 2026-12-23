@@ -386,6 +386,15 @@ class FormsTest {
     fun `无候选时只给原字`() {
         assertEquals(1, Forms.of("般", lex).size)
     }
+
+    @Test
+    fun `异体组正体在首、其余进 more`() {
+        val lex2 = Lexicon(mapOf("峰" to CharInfo(vari = listOf("峯", "夆"))))
+        val vari = Forms.of("峰", lex2).first { it.key == "vari" }
+        assertEquals("异体", vari.label)
+        assertEquals("峯", vari.glyph)
+        assertEquals(listOf("夆"), vari.more)
+    }
 }
 
 class HitTestTest {
