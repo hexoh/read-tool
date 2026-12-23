@@ -9,15 +9,20 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +46,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -67,16 +73,22 @@ fun TopBar(
     action: @Composable (() -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(56.dp), contentAlignment = Alignment.CenterStart) {
+        Box(
+            Modifier.width(56.dp).heightIn(min = 48.dp)
+                .then(if (onBack != null) Modifier.clickable(onClick = onBack) else Modifier),
+            contentAlignment = Alignment.CenterStart,
+        ) {
             if (onBack != null) {
-                Text("←", fontSize = 18.sp, color = Ink2, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+                Text("←", fontSize = 18.sp, color = Ink2)
             }
         }
         Text(title, Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 15.sp, color = Ink)
-        Box(Modifier.width(56.dp), contentAlignment = Alignment.CenterEnd) { action?.invoke() }
+        Box(Modifier.widthIn(min = 56.dp).heightIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
+            action?.invoke()
+        }
     }
 }
 
@@ -123,11 +135,28 @@ fun HomeScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuickItem("相册", "导入图片", Modifier.weight(1f), onPickImage)
-            QuickItem("生字本", "${store.vocab.size} 字", Modifier.weight(1f), onVocab)
-            QuickItem("历史", "${store.history.size} 页", Modifier.weight(1f), onHistory)
-            QuickItem("设置", "读音与语音", Modifier.weight(1f), onSettings)
+        val quickActions = listOf(
+            Triple("相册", "导入图片", onPickImage),
+            Triple("生字本", "${store.vocab.size} 字", onVocab),
+            Triple("历史", "${store.history.size} 页", onHistory),
+            Triple("设置", "读音与语音", onSettings),
+        )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // 大字号或窄屏改成 2×2，避免四个入口挤在一行后说明文字无限换行。
+            val columns = if (LocalDensity.current.fontScale >= 1.3f || maxWidth < 360.dp) 2 else 4
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                quickActions.chunked(columns).forEach { rowItems ->
+                    Row(
+                        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        rowItems.forEach { (title, sub, onClick) ->
+                            QuickItem(title, sub, Modifier.weight(1f).fillMaxHeight(), onClick)
+                        }
+                        repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
         }
 
         if (update != null) {
@@ -154,6 +183,7 @@ private fun QuickItem(title: String, sub: String, modifier: Modifier = Modifier,
             .clickable { onClick() }
             .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(title, fontSize = 13.sp, color = Ink)
         Text(sub, fontSize = 11.sp, color = Ink3)
@@ -234,10 +264,13 @@ fun CaptureScreen(data: AppData, imagePath: String?, onBack: () -> Unit, onBuild
             Spacer(Modifier.height(26.dp))
             Text("自带样张", fontSize = 13.sp, color = Ink)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 data.demos.forEach { spec ->
                     Column(
-                        Modifier.weight(1f)
+                        Modifier.weight(1f).fillMaxHeight()
                             .background(Paper, RoundedCornerShape(8.dp))
                             .border(1.dp, LineC, RoundedCornerShape(8.dp))
                             .clickable { onBuild(spec) }
@@ -269,9 +302,9 @@ fun VocabScreen(store: Store, onBack: () -> Unit) {
         TopBar("生字本", onBack, action = {
             Text("导出", fontSize = 13.sp, color = Ink2, modifier = Modifier.clickable {
                 if (store.vocab.isEmpty()) return@clickable
-                val sb = StringBuilder("字,拼音,注音,读音来源,依据\n")
+                val sb = StringBuilder("字,拼音,读音来源,依据\n")
                 store.vocab.forEach { v ->
-                    sb.append("\"${v.c}\",\"${v.p}\",\"${v.z}\",\"${if (v.variant == "old") "旧读" else "今读"}\",\"${v.source}\"\n")
+                    sb.append("\"${v.c}\",\"${v.p}\",\"${if (v.variant == "old") "旧读" else "今读"}\",\"${v.source}\"\n")
                 }
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -309,10 +342,6 @@ fun VocabScreen(store: Store, onBack: () -> Unit) {
                             Text(v.c, fontFamily = FontFamily.Serif, fontSize = 24.sp, color = Ink)
                             Spacer(Modifier.width(8.dp))
                             Text(v.p, fontSize = 13.sp, color = Primary)
-                            if (v.z.isNotBlank()) {
-                                Spacer(Modifier.width(6.dp))
-                                Text(v.z, fontSize = 11.sp, color = Ink3)
-                            }
                         }
                         Text(
                             listOfNotNull(
@@ -398,7 +427,7 @@ fun SettingsScreen(
                 Spacer(Modifier.width(6.dp))
                 SegButton("旧读", s.defaultMode == "scripture") { store.update { it.copy(defaultMode = "scripture") } }
             }
-            SwitchRow("显示注音符号", "字卡内同时显示 ㄅㄆㄇ", s.zhuyin) { store.update { it.copy(zhuyin = !it.zhuyin) } }
+            SwitchRow("显示拼音", "逐字文本中，在汉字下方显示拼音", s.pinyin) { store.update { it.copy(pinyin = !it.pinyin) } }
             SwitchRow("朗读跳过注文", "双行小字默认不读", s.skipNotes) { store.update { it.copy(skipNotes = !it.skipNotes) } }
             SwitchRow("隐藏双行注文", "整段收起小字夹注，原图仍在", s.hideNotes) { store.update { it.copy(hideNotes = !it.hideNotes) } }
 
@@ -469,19 +498,34 @@ fun SettingsScreen(
                 else -> Unit
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { hub.manualCheck() }) {
-                    Text("检查更新", fontSize = 12.sp, color = Ink2)
-                }
-                TextButton(onClick = {
-                    clipboard.setText(
-                        AnnotatedString(
-                            Diagnostics.text(context, UpdatePrefs(context), data.audioVersion)
-                        )
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = { hub.manualCheck() },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
+                    Text(
+                        "检查更新", fontSize = 12.sp, color = Ink2,
+                        textAlign = TextAlign.Center,
                     )
-                    Toast.makeText(context, "诊断信息已复制", Toast.LENGTH_SHORT).show()
-                }) {
-                    Text("复制诊断信息", fontSize = 12.sp, color = Ink2)
+                }
+                TextButton(
+                    onClick = {
+                        clipboard.setText(
+                            AnnotatedString(
+                                Diagnostics.text(context, UpdatePrefs(context), data.audioVersion)
+                            )
+                        )
+                        Toast.makeText(context, "诊断信息已复制", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
+                    Text(
+                        "复制诊断信息", fontSize = 12.sp, color = Ink2,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
             Spacer(Modifier.height(28.dp))
