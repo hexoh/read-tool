@@ -59,6 +59,13 @@ if ! git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
   exit 1
 fi
 
+# 浅克隆看不到历史与旧 tag，自动生成会悄悄只剩 1 条提交 —— 直接拦住，别发出残缺正文
+if [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = "true" ]; then
+  echo "当前是浅克隆（shallow），看不到上一个 tag 和历史提交，自动生成的正文会残缺。" >&2
+  echo "请在 checkout 步骤设置 fetch-depth: 0，或本地执行 git fetch --unshallow。" >&2
+  exit 1
+fi
+
 # 有 tag 就用 tag，没有（本地预览未打 tag 的版本）就用 HEAD
 if git -C "$ROOT" rev-parse -q --verify "refs/tags/v$VER" >/dev/null 2>&1; then
   END_REF="v$VER"

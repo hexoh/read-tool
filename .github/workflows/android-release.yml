@@ -16,8 +16,12 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      # 浅克隆（默认 fetch-depth: 1）在 runner 上既看不到上一个 tag，也只留 1 个提交，
+      # 自动生成的 Release 正文会只剩最后一条 commit —— 必须拿全量历史和 tag。
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
