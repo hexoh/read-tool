@@ -2,8 +2,17 @@ package com.readtool.domain
 
 /** 读音数据：与 app/data/readings.json、lexicon.json 对应 */
 
-data class WordEntry(val w: String, val old: String, val modern: String, val src: String) {
+data class WordEntry(
+    val w: String,
+    val old: String,
+    val modern: String,
+    val src: String,
+    /** diff=旧读/今读差异词条；poly=语境多音词条（old == modern，用于确定此处读音） */
+    val kind: String = "",
+) {
     val diff: Boolean get() = old != modern
+    /** 非旧/今读差异的语境词条（多音字词组） */
+    val context: Boolean get() = !diff
 }
 
 data class Variant(val p: String, val z: String? = null)

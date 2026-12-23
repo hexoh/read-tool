@@ -294,6 +294,12 @@ private fun CheckRow(label: String, checked: Boolean, onChange: () -> Unit) {
     }
 }
 
+private fun vocabLabel(variant: String): String = when (variant) {
+    "old" -> "旧读"
+    "custom" -> "纠正读音"
+    else -> "今读"
+}
+
 /* ---------------- 生字本 ---------------- */
 @Composable
 fun VocabScreen(store: Store, onBack: () -> Unit) {
@@ -304,7 +310,7 @@ fun VocabScreen(store: Store, onBack: () -> Unit) {
                 if (store.vocab.isEmpty()) return@clickable
                 val sb = StringBuilder("字,拼音,读音来源,依据\n")
                 store.vocab.forEach { v ->
-                    sb.append("\"${v.c}\",\"${v.p}\",\"${if (v.variant == "old") "旧读" else "今读"}\",\"${v.source}\"\n")
+                    sb.append("\"${v.c}\",\"${v.p}\",\"${vocabLabel(v.variant)}\",\"${v.source}\"\n")
                 }
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -345,7 +351,7 @@ fun VocabScreen(store: Store, onBack: () -> Unit) {
                         }
                         Text(
                             listOfNotNull(
-                                if (v.variant == "old") "旧读" else "今读",
+                                vocabLabel(v.variant),
                                 v.source.ifBlank { null },
                             ).joinToString(" · "),
                             fontSize = 11.sp, color = Ink3, modifier = Modifier.padding(top = 2.dp),

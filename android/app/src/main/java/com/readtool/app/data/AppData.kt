@@ -108,12 +108,15 @@ object Assets {
         val wa = root.optJSONArray("words") ?: org.json.JSONArray()
         for (i in 0 until wa.length()) {
             val o = wa.getJSONObject(i)
+            val oldP = o.optString("old")
+            val modernP = o.optString("modern")
             words.add(
                 WordEntry(
                     w = o.getString("w"),
-                    old = o.optString("old"),
-                    modern = o.optString("modern"),
+                    old = oldP,
+                    modern = modernP,
                     src = o.optString("src"),
+                    kind = o.optString("kind").ifBlank { if (oldP != modernP) "diff" else "poly" },
                 )
             )
         }

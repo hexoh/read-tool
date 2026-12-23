@@ -455,7 +455,14 @@ fun ResultScreen(
                                     )
                                 },
                                 onCorrect = { correctionFor = ch },
-                                onSpeakPoly = { p -> player.speak(p.p) },
+                                onSpeakPoly = { py ->
+                                    scope.launch {
+                                        val ms = player.play(listOf("py:$py"), 1f)
+                                        if (ms <= 0) {
+                                            Toast.makeText(context, "读音「$py」暂无语音", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                },
                                 hasAudio = player.pick(r.audioIds) != null,
                                 conf = ch.conf,
                             )
@@ -508,10 +515,12 @@ fun ResultScreen(
                 Column {
                     Text("只影响这一个字，存在本机；不改动原文。", fontSize = 12.sp, color = Ink2)
                     Spacer(Modifier.height(8.dp))
-                    r.readings.forEach { c ->
+                    r.candidates.forEach { c ->
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 8.dp).clickable {
-                                store.setCorrection(ch.c, c.variant)
+                                // 旧读/今读差异沿用 variant（可保持整词读音）；一般多音存具体拼音
+                                val stored = if (c.variant == "old" || c.variant == "modern") c.variant else c.p
+                                store.setCorrection(ch.c, stored)
                                 correctionFor = null
                                 speakOne(ch)
                             },
@@ -521,7 +530,7 @@ fun ResultScreen(
                             Spacer(Modifier.width(8.dp))
                             Tag(c.label.ifBlank { "读音" }, c.label == "旧读")
                             Spacer(Modifier.weight(1f))
-                            Text(if (r.p == c.p) "当前" else "改为", fontSize = 12.sp, color = Ink3)
+                            Text(if (r.primarySyllable == c.p) "当前" else "改为", fontSize = 12.sp, color = Ink3)
                         }
                     }
                 }

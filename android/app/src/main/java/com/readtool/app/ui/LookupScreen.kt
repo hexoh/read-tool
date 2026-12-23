@@ -1,6 +1,7 @@
 package com.readtool.app.ui
 
 import androidx.compose.foundation.background
+import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.readtool.app.audio.SoundPlayer
@@ -64,6 +66,7 @@ fun LookupScreen(
 ) {
     val resolver = remember(data) { ReadingResolver(data.readings, data.lexicon, data.fallback) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var query by remember { mutableStateOf(seed) }
     var results by remember { mutableStateOf<List<Pair<CharNode, ReadingResult>>>(emptyList()) }
     var formKeys by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -135,7 +138,14 @@ fun LookupScreen(
                                 )
                             )
                         },
-                        onSpeakPoly = { p -> player.speak(p.p) },
+                        onSpeakPoly = { py ->
+                            scope.launch {
+                                val ms = player.play(listOf("py:$py"), 1f)
+                                if (ms <= 0) {
+                                    Toast.makeText(context, "读音「$py」暂无语音", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
                     )
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                         Button(

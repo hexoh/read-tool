@@ -111,6 +111,89 @@ class ReadingResolverTest {
     }
 }
 
+class PolyphoneCandidateTest {
+    private val read = Readings(
+        words = listOf(
+            WordEntry("般若", "bō rě", "bān ruò", "梵 prajñā", "diff"),
+            WordEntry("银行", "yín háng", "yín háng", "多音字词条", "poly"),
+            WordEntry("兴尽", "xìng jìn", "xìng jìn", "文言多音词条", "poly"),
+        ),
+        chars = mapOf("般" to CharDiff(Variant("bō", "ㄅㄛ"), Variant("bān", "ㄅㄢ"), "般若读 bō")),
+        polyphones = emptyMap(),
+    )
+    private val lex = Lexicon(
+        mapOf(
+            "般" to CharInfo(p = "bān", z = "ㄅㄢ", poly = listOf(PolyReading("bān", "ㄅㄢ"), PolyReading("bō", "ㄅㄛ"), PolyReading("pán", "ㄆㄢˊ"))),
+            "若" to CharInfo(p = "ruò", z = "ㄖㄨㄛˋ"),
+            "银" to CharInfo(p = "yín", z = "ㄧㄣˊ"),
+            "行" to CharInfo(p = "xíng", z = "ㄒㄧㄥˊ", poly = listOf(PolyReading("xíng", "ㄒㄧㄥˊ"), PolyReading("háng", "ㄏㄤˊ"))),
+            "兴" to CharInfo(p = "xīng", z = "ㄒㄧㄥ", poly = listOf(PolyReading("xīng", "ㄒㄧㄥ"), PolyReading("xìng", "ㄒㄧㄥˋ"))),
+            "尽" to CharInfo(p = "jìn", z = "ㄐㄧㄣˋ"),
+        ),
+    )
+    private val r = ReadingResolver(read, lex)
+
+    @Test
+    fun `语境多音词条给出此处读音并标此处读`() {
+        val p = page("银", "行")
+        val res = r.resolve(p, p.chars[1], "general")
+        assertEquals(MatchType.PHRASE, res.matchType)
+        assertEquals("háng", res.primarySyllable)
+        assertEquals("yín háng", res.p)
+        assertEquals("此处读", res.label)
+        assertEquals("银行", res.phrase)
+        assertTrue(res.audioIds.contains("py:háng"))
+        // 不隐藏其他读音：xíng 仍在候选中
+        assertTrue(res.candidates.any { it.p == "xíng" })
+    }
+
+    @Test
+    fun `普通多音字主音在首位且候选含全部读音与拼音音频`() {
+        val p = page("行")
+        val res = r.resolve(p, p.chars[0], "general")
+        assertEquals("xíng", res.p)
+        assertEquals("xíng", res.primarySyllable)
+        assertEquals(listOf("xíng", "háng"), res.candidates.map { it.p })
+        assertTrue(res.audioIds.contains("py:xíng"))
+    }
+
+    @Test
+    fun `拼音纠错可直接切到其他读音`() {
+        val p = page("行")
+        val res = r.resolve(p, p.chars[0], "general", mapOf("行" to "háng"))
+        assertEquals(MatchType.OVERRIDE, res.matchType)
+        assertEquals("custom", res.variant)
+        assertEquals("háng", res.p)
+        assertEquals("háng", res.primarySyllable)
+        assertEquals("已纠正", res.label)
+        assertEquals("háng", res.candidates.first().p)
+        assertTrue(res.audioIds.contains("py:háng"))
+    }
+
+    @Test
+    fun `文言多音词条按词条读音，不标旧读今读`() {
+        val p = page("兴", "尽")
+        val res = r.resolve(p, p.chars[0], "general")
+        assertEquals(MatchType.PHRASE, res.matchType)
+        assertEquals("xìng", res.primarySyllable)
+        assertEquals("xìng jìn", res.p)
+        assertEquals("此处读", res.label)
+        assertTrue(res.audioIds.first() == "w:兴尽:modern")
+        assertTrue(res.audioIds.contains("py:xìng"))
+        assertTrue(res.candidates.any { it.p == "xīng" })
+    }
+
+    @Test
+    fun `差异词候选包含旧读今读与第三读音`() {
+        val p = page("般", "若")
+        val res = r.resolve(p, p.chars[0], "general")
+        assertEquals("bō", res.primarySyllable)
+        assertEquals(listOf("bō", "bān", "pán"), res.candidates.map { it.p })
+        assertEquals("旧读", res.candidates[0].label)
+        assertEquals("今读", res.candidates[1].label)
+    }
+}
+
 class ReadingOrderTest {
     @Test
     fun `竖排列号升序等于右起向左，页眉单独成行`() {

@@ -125,6 +125,8 @@ def main():
         r = result.get(p)
         if not r:
             continue
+        # 每拼音一条：多音字候选点击 py:{拼音} 直接命中按拼音聚合的音频
+        items[f"py:{p}"] = r
         for ch in chars:
             items[f"c:{ch}:any"] = r
 

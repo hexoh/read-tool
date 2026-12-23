@@ -3,6 +3,8 @@
  * 数据构建：读音差异集 → 运行时数据结构
  *  1. tools/out/data/readings.json  词条 + 单字差异集（含出处）
  *  2. tools/out/data/lexicon.json   字信息（拼音/注音/部首/笔画/结构/繁体候选）
+ *     ※ 标准多音字表（poly）由 tools/expand-polyphones.js 在扩充字库上增量回填，
+ *        本脚本仅生成基线；不要用 --force 覆盖 15444 字库。
  *  3. tools/out/data/context-terms.json  块级语境判定词表
  *  4. tools/out/data/audio-plan.json 待合成音频清单（交给 tools/audio/build_audio.py）
  *  5. tools/out/data/demo.json      示例页（字表 / 说明文，不含经文）
@@ -90,6 +92,7 @@ const NEGATIVE = ['版权所有', '版权', '出版社', '印刷', '定价', '�
 
 const words = src.words.map(([w, oldP, modernP, oldT, modernT, source]) => ({
   w, old: oldP, modern: modernP, ttsOld: oldT || w, ttsModern: modernT || w, src: source,
+  kind: oldP !== modernP ? "diff" : "poly",
   diff: oldP !== modernP,
 }));
 const chars = src.chars.map(([c, oldP, modernP, oldT, modernT, source]) => ({
