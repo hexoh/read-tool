@@ -1,0 +1,632 @@
+{
+  "generatedAt": "2026-12-23T10:01:48.858Z",
+  "stage": "self-checked",
+  "status": "pending-signoff",
+  "blockingFailed": [],
+  "summary": {
+    "words": 1425,
+    "diffWords": 19,
+    "baseWords": 105,
+    "modernWords": 798,
+    "classicWords": 522,
+    "polyWords": 1406,
+    "maxWordLen": 9,
+    "lexiconPolyChars": 1054,
+    "lexiconPolyReadings": 2300,
+    "missingPySyllables": 52,
+    "variantGroups": 637,
+    "variantChars": 1328,
+    "wordPositions": 3205,
+    "audioIndexItems": 16988,
+    "wordAudioItems": 232,
+    "pyAudioItems": 1280,
+    "audioFiles": 1544,
+    "audioBytes": 10130040,
+    "audioStatus": "draft-tts",
+    "stage": "self-checked",
+    "status": "pending-signoff"
+  },
+  "checks": [
+    {
+      "id": "C01",
+      "name": "词条音节数 = 字数，old/modern 齐全",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C02",
+      "name": "kind 与 old≠modern 一致、无缺 kind",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C03",
+      "name": "词条无重复",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C04",
+      "name": "最长词条 ≤ 10 字（控制匹配开销）",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C05",
+      "name": "每个带调音节都在字库主音/多音表内",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C06",
+      "name": "轻声/异读无依据音节仅为词典轻声",
+      "pass": true,
+      "badCount": 0,
+      "sample": [],
+      "neutralPositions": 91
+    },
+    {
+      "id": "C07",
+      "name": "差异集/差异字/多音源与 readings.source.json 同步",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C08",
+      "name": "现代多音词条与词典词级读音一致（仅作录入错误检查）",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C09",
+      "name": "TTS 同音字串逐字读音 = 标注音节",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C10",
+      "name": "音频索引引用的文件在 out 与 assets 均存在",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C11",
+      "name": "每个词条位置按客户端顺序命中音频，且音频读音=标注音节",
+      "pass": true,
+      "badCount": 0,
+      "sample": [],
+      "positions": 3205,
+      "matchedBy": {
+        "word": 485,
+        "py": 2720,
+        "charDiff": 0,
+        "charAny": 0
+      }
+    },
+    {
+      "id": "C12",
+      "name": "多音表读音无重复、主音在内",
+      "pass": true,
+      "badCount": 0,
+      "sample": []
+    },
+    {
+      "id": "C13",
+      "name": "多音读音缺 py 音频（点击“多音：”候选会提示暂无语音）",
+      "pass": false,
+      "badCount": 52,
+      "sample": [
+        "le(了)",
+        "qiē(切)",
+        "nā(南那)",
+        "na(哪)",
+        "né(哪)",
+        "jie(家)",
+        "děi(得)",
+        "zháo(着)",
+        "shǎi(色)",
+        "shéi(谁)",
+        "zhèi(这)",
+        "ǎ(啊呵)"
+      ],
+      "blocking": false,
+      "missingSyllables": [
+        "chuǎi",
+        "děi",
+        "gěn",
+        "hng",
+        "hà",
+        "hèng",
+        "hǎ",
+        "jie",
+        "le",
+        "lei",
+        "lié",
+        "liāo",
+        "liě",
+        "lo",
+        "lēi",
+        "lēng",
+        "lōng",
+        "lōu",
+        "na",
+        "niù",
+        "né",
+        "nā",
+        "pèn",
+        "pǎi",
+        "qi",
+        "qiē",
+        "qu",
+        "rāng",
+        "shi",
+        "shuà",
+        "shéi",
+        "shóu",
+        "shǎi",
+        "tìng",
+        "tùn",
+        "tēi",
+        "tǎi",
+        "yo",
+        "zha",
+        "zhuāi",
+        "zhuǎng",
+        "zháo",
+        "zhèi",
+        "à",
+        "èi",
+        "éi",
+        "ó",
+        "ěi",
+        "ń",
+        "ńg",
+        "ňg",
+        "ǎ"
+      ],
+      "missingWithExamples": {
+        "le": [
+          "了"
+        ],
+        "qiē": [
+          "切"
+        ],
+        "nā": [
+          "南",
+          "那"
+        ],
+        "na": [
+          "哪"
+        ],
+        "né": [
+          "哪"
+        ],
+        "jie": [
+          "家"
+        ],
+        "děi": [
+          "得"
+        ],
+        "zháo": [
+          "着"
+        ],
+        "shǎi": [
+          "色"
+        ],
+        "shéi": [
+          "谁"
+        ],
+        "zhèi": [
+          "这"
+        ],
+        "ǎ": [
+          "啊",
+          "呵"
+        ],
+        "à": [
+          "啊",
+          "呵"
+        ],
+        "shi": [
+          "匙",
+          "栅",
+          "殖"
+        ],
+        "chuǎi": [
+          "揣"
+        ],
+        "hǎ": [
+          "哈"
+        ],
+        "hà": [
+          "哈"
+        ],
+        "hng": [
+          "哼"
+        ],
+        "hèng": [
+          "横"
+        ],
+        "lo": [
+          "咯"
+        ],
+        "lēi": [
+          "勒"
+        ],
+        "lēng": [
+          "棱"
+        ],
+        "liāo": [
+          "撩"
+        ],
+        "liě": [
+          "裂",
+          "咧"
+        ],
+        "lōng": [
+          "隆"
+        ],
+        "lōu": [
+          "搂"
+        ],
+        "ó": [
+          "哦"
+        ],
+        "pǎi": [
+          "排",
+          "迫"
+        ],
+        "pèn": [
+          "喷"
+        ],
+        "rāng": [
+          "嚷"
+        ],
+        "shóu": [
+          "熟"
+        ],
+        "shuà": [
+          "刷"
+        ],
+        "tùn": [
+          "褪"
+        ],
+        "qu": [
+          "戌"
+        ],
+        "yo": [
+          "哟"
+        ],
+        "zhuāi": [
+          "拽"
+        ],
+        "éi": [
+          "诶"
+        ],
+        "ěi": [
+          "诶"
+        ],
+        "èi": [
+          "诶"
+        ],
+        "zhuǎng": [
+          "奘"
+        ],
+        "niù": [
+          "拗"
+        ],
+        "tēi": [
+          "忒"
+        ],
+        "tǎi": [
+          "呔"
+        ],
+        "lié": [
+          "咧"
+        ],
+        "ńg": [
+          "唔",
+          "嗯"
+        ],
+        "ń": [
+          "唔"
+        ],
+        "qi": [
+          "啐"
+        ],
+        "ňg": [
+          "嗯"
+        ],
+        "lei": [
+          "嘞"
+        ],
+        "zha": [
+          "馇"
+        ],
+        "tìng": [
+          "梃"
+        ],
+        "gěn": [
+          "艮"
+        ]
+      }
+    },
+    {
+      "id": "C14",
+      "name": "多音读音注音齐全（叹词/拟声除外为已知缺口）",
+      "pass": false,
+      "badCount": 7,
+      "sample": [
+        "哼:hng",
+        "呒:ḿ",
+        "唔:ńg",
+        "唔:ń",
+        "嗯:ǹg",
+        "嗯:ńg",
+        "嗯:ňg"
+      ],
+      "blocking": false
+    },
+    {
+      "id": "C15",
+      "name": "异体组成员均在字库、组内/跨组不重复",
+      "pass": true,
+      "badCount": 0,
+      "sample": [],
+      "groups": 637,
+      "chars": 1328,
+      "sameRead": 634,
+      "mixedRead": 3
+    }
+  ],
+  "signoff": {
+    "required": "读音审定人（佛/道旧读与古文方向，见 docs/feature.md Q-2）",
+    "signedBy": null,
+    "signedAt": null,
+    "decision": null,
+    "comment": ""
+  },
+  "decisions": [
+    "“一/不”变调统一写本调（yī/bù），与字库、字典标注及音频保持一致；语流变调不额外标注",
+    "轻声词条保留词典的轻声标注（如 便宜 pián yi），整词音频由 TTS 按词读出轻声",
+    "古文名篇词条的文言语境异读（通假、词类活用、古音）不按现代词典自动改正，逐条列入审定清单待专家签核",
+    "读音差异集的旧读/今读与出处以 readings.source.json 为唯一来源，expand-polyphones.js 每次重跑都会同步"
+  ],
+  "fixes": [
+    {
+      "id": "F-01",
+      "item": "字库多音表",
+      "detail": "补充 3 个词内读音（pinyin-pro 单字多音表未覆盖）：了 liào（了望台）、澄 dēng（红澄澄）、好 hāo（好好儿），写入 tools/data/poly-extra.json 并由 expand-polyphones.js 合并"
+    },
+    {
+      "id": "F-02",
+      "item": "注音",
+      "detail": "修正 j/q/x + üe/üan/ün 的注音算法（jue/que/xue 原被当作 u 韵返回空）：补齐 21 条多音读音注音（剩 7 条叹词/拟声无法注音），修复 决/却/确/学/绝/觉/诀 7 个字主音注音为空"
+    },
+    {
+      "id": "F-03",
+      "item": "差异集 TTS 同音字串",
+      "detail": "修正 4 条词条共 7 个音频的合成文本：释迦牟尼→释加谋尼（牟 móu）、执著旧读→执酌（着 zhuó）、斗姆→抖母（斗 dǒu）、无为→无围（为 wéi）；并用现有 Tingting TTS 重录"
+    },
+    {
+      "id": "F-04",
+      "item": "变调归一",
+      "detail": "5 条现代多音词条的“一/不”变调改回本调：一晃、一觉、供不应求、不在乎、禁不住（yí/yì/bú → yī/bù）"
+    },
+    {
+      "id": "F-05",
+      "item": "词条音频与播放优先级",
+      "detail": "108 个词条存在“词内音节无 py 音频且不等于默认主音”的位置，若回落到 c:字:any 会播错音；为这些词条补整词 TTS 音频 w:{词}:modern（连同 F-03 共 112 条，音频索引新增 108 条）。同时把 ReadingResolver 的音频优先级改为 w:词 → py:音节 → c:字:变体 → c:字:any，消除 17 处差异集字在词内（如 坦率、率领、给予、应届、边塞）被 c:字:modern 抢先播错音的问题"
+    },
+    {
+      "id": "F-06",
+      "item": "古文词条误匹配",
+      "detail": "《马说》的 2 字词条「食马」「食之」过于通用，会在别的语境误命中（例如《滕王阁序》「钟鸣鼎食之家」的食会被读成 sì）。改为更长的「食马者 sì mǎ zhě」「食之不能 sì zhī bù néng」，词条总数仍为 522；示例页《滕王阁序》两段已核验无误命中"
+    },
+    {
+      "id": "F-07",
+      "item": "古词条两处误读",
+      "detail": "用户试听后复核发现并改正：①《滕王阁序》「序属三秋」的属应为 shǔ（隶属、适值；人教版教材/多数注本注 shǔ），原误标 xù zhǔ，导致整句读成「序 zhu 三秋」；②《鱼我所欲也》「所识穷乏者」的识应为 shí（认识），原误标 suǒ zhì。两处此前被复核误归为“文言异读”，现改回并重跑数据，文言异读待确认项由 125 条降为 123 条"
+    },
+    {
+      "id": "F-08",
+      "item": "单音节音频代表字系统性重选",
+      "detail": "根因：build_by_pinyin.py 原来按字库顺序取同拼音的第一个 GB2312 一级字作代表字，多音字常被 Tingting 按另一读音朗读，并且同一拼音下所有字共用这个错误音频（例如 mù 用「牟」读出 móu →「暮」读成 mo；wèi 用「为」读出 wéi；liǎo 用「了」读出 le；liáo 用「撩」读出 liāo；bèi 用「背」读出 bēi）。新增 tools/audio/rebuild_syllables.py：对代表字是多音字的音节，按字频优先选单音字并用 TTS F0 声调核验，重录 319 个受影响的音节（py:{拼音} 与 c:{字}:any 一起更新），单音字代表的音节保持原有音频；新增 tools/data/char-freq.json（pinyin-pro 词库字频）与 tools/out/audio/py-rep-selection.json（映射，build_by_pinyin.py 以后优先读取）"
+    },
+    {
+      "id": "F-09",
+      "item": "跨行/跨列词条漏匹配",
+      "detail": "ReadingResolver.matchPhrase 原来只在当前一行（横排）或一列（竖排）的文本里找词条；当排版把「潦水」「序属」等词折到两行/两列或分栏边界时匹配失败，字回落单字默认音（如「潦」默认 liáo，而旧 py:liáo 又被代表字「撩」读成 liāo 一声——这才是用户听到「潦水」读错的叠加原因）。现改为同 block 内按阅读顺序拼接所有行/列再匹配，并新增单测（跨列命中「潦水」lǎo）"
+    }
+  ],
+  "openIssues": [
+    {
+      "id": "O-01",
+      "severity": "中",
+      "detail": "52 个多音读音没有独立的 py:{拼音} 单音节音频（如 zháo、qiē、hèng、pǎi、shǎi、niù、shuà、rāng、liě、lōu、chuǎi、lōng、zhèi、shéi 及语气叹词 ńg/Ńg/hng 等），原因是这些音节不是任何字的默认主音，现有按拼音聚合流程没有代表字。点在“多音：”候选标签上会明确提示“读音暂无语音”；词条内已由整词音频覆盖"
+    },
+    {
+      "id": "O-02",
+      "severity": "低",
+      "detail": "轻声词条（84 个词条含轻声位置）按词典标注无声调；单字音频无法表现轻声，由整词音频负责"
+    },
+    {
+      "id": "O-03",
+      "severity": "低",
+      "detail": "7 个多音读音为叹词/拟声（ńg、ňg、ǹg、ḿ、hng 等），无法计算注音且无音频"
+    },
+    {
+      "id": "O-04",
+      "severity": "中",
+      "detail": "105 条读音差异集的 src 多为泛称（如“道家核心概念”“道教女神”），缺少逐条辞书/文献页码级出处；需审定人补证"
+    },
+    {
+      "id": "O-05",
+      "severity": "中",
+      "detail": "古文名篇 522 条中有 123 条读音与通用现代词典不同（通假、古音、词类活用，如 说 yuè、被 pī、度 duó、女 rǔ 等），属文言异读，必须由审定人逐条确认；此前列为异读的「序属 zhǔ」「所识 zhì」经查实为误标，已改为 shǔ/shí（见 F-07），提示剩余 123 条也可能混有误标"
+    },
+    {
+      "id": "O-06",
+      "severity": "低",
+      "detail": "异体字 637 组：约 230 组含繁简/繁异关系（沿用原 24 组口径），其余为异写/语义异体；语义异体组建议审定人抽检，个别有争议的组可从 tools/data/variants.json 删除或调整正体顺序"
+    },
+    {
+      "id": "O-07",
+      "severity": "中",
+      "detail": "单音节音频仍是 Tingting 按拼音聚合的草稿：部分音节（biè、 béng 等）没有既无歧义又能通过声调核验的代表字，已在 py-rep-selection.json 标 no_tone_match_fallback；声调核验只能判声调，不能验证同调异音（如 还 huán/hái、行 xíng/háng），因此优先用单音字代表，仍有极少概率读错，须在审定人听检环节确认"
+    }
+  ],
+  "todoHuman": {
+    "classicDiffCount": 123,
+    "classicDiff": [
+      "不亦说乎 [说:yuè≠shuō]",
+      "属予作文 [属:zhǔ≠shǔ]",
+      "技盖至此 [盖:hé≠gài]",
+      "数目项王 [数:shuò≠shù]",
+      "无长无少 [长:zhǎng≠cháng]",
+      "朝不虑夕 [朝:zhāo≠cháo]",
+      "率赂秦耶 [率:shuài≠lǜ]",
+      "虽有槁暴 [暴:pù≠bào]",
+      "计日以还 [还:huán≠hái]",
+      "食之不能 [食:sì≠shí]",
+      "为屯长 [长:zhǎng≠cháng]",
+      "为都尉 [都:dū≠dōu]",
+      "之女家 [女:rǔ≠nǚ]",
+      "何时还 [还:huán≠hái]",
+      "属草稿 [属:zhǔ≠shǔ]",
+      "广成传 [传:zhuàn≠chuán]",
+      "度秦王 [度:duó≠dù]",
+      "度道里 [度:duó≠dù]",
+      "无尽藏 [藏:zàng≠cáng]",
+      "无马邪 [邪:yé≠xié]",
+      "暴霜露 [暴:pù≠bào]",
+      "曾不能 [曾:zēng≠céng]",
+      "朝而往 [朝:zhāo≠cháo]",
+      "木之长 [长:zhǎng≠cháng]",
+      "次当行 [行:háng≠xíng]",
+      "正色邪 [邪:yé≠xié]",
+      "至极邪 [邪:yé≠xié]",
+      "范增说 [说:shuì≠shuō]",
+      "还不过 [还:huán≠hái]",
+      "还复来 [还:huán≠hái]",
+      "遗赵王 [遗:wèi≠yí]",
+      "重唧唧 [重:chóng≠zhòng]",
+      "食马者 [食:sì≠shí]",
+      "鲰生说 [说:shuì≠shuō]",
+      "一石 [石:dàn≠shí]",
+      "三省 [省:xǐng≠shěng]",
+      "不辟 [辟:bì≠pì]",
+      "不还 [还:huán≠hái]",
+      "之畜 [畜:xù≠chù]",
+      "之遗 [遗:wèi≠yí]",
+      "乐毅 [乐:yuè≠lè]",
+      "五石 [石:dàn≠shí]",
+      "仙乐 [乐:yuè≠lè]",
+      "以塞 [塞:sè≠sāi]",
+      "以说 [说:shuì≠shuō]",
+      "以遗 [遗:wèi≠yí]",
+      "会稽 [会:kuài≠huì]",
+      "佛狸 [佛:bì≠fó]",
+      "傅说 [说:yuè≠shuō]",
+      "再食 [食:sì≠shí]",
+      "冯虚 [冯:píng≠féng]",
+      "参乘 [乘:shèng≠chéng]",
+      "叨陪 [叨:tāo≠dāo]",
+      "吴会 [会:kuài≠huì]",
+      "商贾 [贾:gǔ≠jiǎ]",
+      "塞源 [塞:sè≠sāi]",
+      "墨翟 [翟:dí≠zhái]",
+      "奖率 [率:shuài≠lǜ]",
+      "容臭 [臭:xiù≠chòu]",
+      "少长 [长:zhǎng≠cháng]",
+      "属客 [属:zhǔ≠shǔ]",
+      "属引 [属:zhǔ≠shǔ]",
+      "崇阿 [阿:ē≠ā]",
+      "幽咽 [咽:yè≠yàn]",
+      "度义 [度:duó≠dù]",
+      "度之 [度:duó≠dù]",
+      "度已 [度:duó≠dù]",
+      "度我 [度:duó≠dù]",
+      "度长 [度:duó≠dù]",
+      "恶乎 [恶:wū≠è]",
+      "恶知 [恶:wū≠è]",
+      "所恶 [恶:wù≠è]",
+      "扪参 [参:shēn≠cān]",
+      "拂士 [拂:bì≠fú]",
+      "数言 [数:shuò≠shù]",
+      "数谏 [数:shuò≠shù]",
+      "既没 [没:mò≠méi]",
+      "日薄 [薄:bó≠báo]",
+      "曾益 [曾:zēng≠céng]",
+      "朝发 [朝:zhāo≠cháo]",
+      "朝如 [朝:zhāo≠cháo]",
+      "朝晖 [朝:zhāo≠cháo]",
+      "朝暮 [朝:zhāo≠cháo]",
+      "朝服 [朝:zhāo≠cháo]",
+      "朝来 [朝:zhāo≠cháo]",
+      "朝歌 [朝:zhāo≠cháo]",
+      "朝菌 [朝:zhāo≠cháo]",
+      "朝避 [朝:zhāo≠cháo]",
+      "期功 [期:jī≠qī]",
+      "期年 [期:jī≠qī]",
+      "毕见 [见:xiàn≠jiàn]",
+      "沾裳 [裳:cháng≠shang]",
+      "洗马 [洗:xiǎn≠xǐ]",
+      "潦水 [潦:lǎo≠liáo]",
+      "犯邪 [邪:yé≠xié]",
+      "畜妻 [畜:xù≠chù]",
+      "百乘 [乘:shèng≠chéng]",
+      "皆被 [被:pī≠bèi]",
+      "盖亦 [盖:hé≠gài]",
+      "盛水 [盛:chéng≠shèng]",
+      "相属 [属:zhǔ≠shǔ]",
+      "知还 [还:huán≠hái]",
+      "祚薄 [薄:bó≠báo]",
+      "纶巾 [纶:guān≠lún]",
+      "缪公 [缪:mù≠miù]",
+      "花朝 [朝:zhāo≠cháo]",
+      "行阵 [行:háng≠xíng]",
+      "被甲 [被:pī≠bèi]",
+      "见义 [见:xiàn≠jiàn]",
+      "身被 [被:pī≠bèi]",
+      "还于 [还:huán≠hái]",
+      "还军 [还:huán≠hái]",
+      "还家 [还:huán≠hái]",
+      "还酹 [还:huán≠hái]",
+      "都尉 [都:dū≠dōu]",
+      "重岩 [重:chóng≠zhòng]",
+      "重开 [重:chóng≠zhòng]",
+      "重念 [重:chóng≠zhòng]",
+      "重闻 [重:chóng≠zhòng]",
+      "重霄 [重:chóng≠zhòng]",
+      "长于 [长:zhǎng≠cháng]",
+      "长吏 [长:zhǎng≠cháng]",
+      "龟手 [龟:jūn≠guī]"
+    ],
+    "baseReviewCount": 105,
+    "toneOnly": {
+      "modern": 0,
+      "classic": 224,
+      "base": 4
+    },
+    "dictBaseDiff": [
+      "释迦牟尼 [牟:móu≠mù]",
+      "阿弥陀佛 [阿:ā≠ē]",
+      "优婆塞 [塞:sè≠sāi]",
+      "曼荼罗 [荼:chá≠tú]",
+      "五行 [行:xíng≠háng]",
+      "偈颂 [偈:jié≠jì]",
+      "执著 [著:zhù≠zhuó]",
+      "梵呗 [呗:bèi≠bài]"
+    ]
+  }
+}

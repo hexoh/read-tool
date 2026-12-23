@@ -10,7 +10,40 @@
 
 ## [Unreleased]
 
----
+### Added
+
+- P4 reading review: `tools/review-readings.js` runs mechanical, dictionary cross-check and audio-lookup
+  checks, writes `tools/out/review/{report.md,report.json,signoff*.csv}` and embeds review state in
+  `readings.json` (`stage: self-checked`, `status: pending-signoff` until an expert signs
+  `tools/data/review.json`). Settings now shows a "读音复核" row
+- `tools/audio/build_extra.py` re-records fixed variant-set TTS strings (7 clips) and synthesises
+  whole-word clips for 108 entries whose in-word syllable had no `py:` audio and would otherwise fall
+  back to the character's default reading (232 `w:` clips total, 9.66 MB)
+- `tools/data/poly-extra.json` for manual reading supplements (了 liào, 澄 dēng, 好 hāo)
+- `docs/reading-review.md` documents the review workflow, findings and sign-off process
+
+- P4 audio audit fixes: classical entries 序属 xù zhǔ → xù shǔ and 所识 suǒ zhì → suǒ shí
+  (both had been mislabelled as "classical exceptions" in the review); dictionary-diff list 125 → 123
+- Rebuilt 301 single-syllable clips whose TTS representative was a polyphone read with another
+  reading (`mù` via 牟 → móu made 暮 sound "mo"; `wèi` via 为 → wéi; `liǎo` via 了 → le; `liáo` via 撩 → liāo;
+  `bèi` via 背 → bēi). New `tools/audio/rebuild_syllables.py` ranks candidates by character frequency,
+  prefers single-reading characters and verifies the synthesized F0 tone contour; mapping stored in
+  `tools/out/audio/py-rep-selection.json` and honoured by `build_by_pinyin.py`. 67 over-eager rare-char
+  replacements reverted by `tools/audio/revert_rare_reps.py`
+- `tools/data/char-freq.json` (character frequency proxy from the pinyin-pro dictionary)
+- Phrase matching no longer stops at line/column boundaries: `ReadingResolver.matchPhrase` joins all
+  lines of the same block in reading order first, so entries like 潦水/序属 still match when wrapped
+
+### Fixed
+
+- Audio priority in `ReadingResolver`: `py:{syllable}` now precedes `c:{char}:{variant}`, fixing 17 word
+  positions where a variant-set character (率/应/给/塞) played the wrong reading inside a word
+- TTS homophone strings for 释迦牟尼 (牟→谋), 执著 old reading (着→酌), 斗姆 (斗→抖) and 无为 (为→围)
+- Zhuyin for j/q/x + üe/üan/ün syllables (jue/que/xue were treated as `u` finals and returned empty);
+  fixes 21 polyphone readings and 7 primary readings (决 却 确 学 绝 觉 诀)
+- Tone sandhi in 5 modern entries normalised to base tones (一晃, 一觉, 供不应求, 不在乎, 禁不住)
+- P4 review findings recorded in `tools/out/review/report.md` (52 polyphone syllables still lack a
+  standalone clip; 7 interjection readings have no zhuyin; expert sign-off still pending)
 
 ## [1.0.1] - 2026-12-23
 

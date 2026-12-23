@@ -296,6 +296,7 @@ fun ReadToolApp(data: AppData, store: Store, player: SoundPlayer) {
                 onUpdateLater = { updateHub.dismissCurrent() },
                 onCapture = { requestCameraPermission.launch(Manifest.permission.CAMERA) },
                 onPickImage = { pickImageLauncher.launch("image/*") },
+                onText = { capturedPath = null; screen = Screen.Capture },
                 onLookup = { q -> lookupSeed = q; screen = Screen.Lookup },
                 onVocab = { screen = Screen.Vocab },
                 onHistory = { screen = Screen.History },

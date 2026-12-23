@@ -145,7 +145,14 @@ object Assets {
                 poly[key] = list
             }
         }
-        return Readings(words, chars, poly)
+        val review = root.optJSONObject("review")
+        return Readings(
+            words,
+            chars,
+            poly,
+            review?.optString("stage", "") ?: "",
+            review?.optString("status", "") ?: "",
+        )
     }
 
     private fun parseLexicon(text: String): Lexicon {

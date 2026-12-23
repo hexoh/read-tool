@@ -77,6 +77,10 @@ function pinyinToZhuyin(syllable) {
   if (plain === "" && /^(ㄓ|ㄔ|ㄕ|ㄖ|ㄗ|ㄘ|ㄙ)$/.test(initial)) {
     return tone === 5 ? "˙" + initial : initial + TONE_SIGN[tone];
   }
+  // j/q/x 后的 u 实为 ü（jue→jüe、juan→jüan、jun→jün），否则查不到韵母会得到空注音
+  if ((initial === "ㄐ" || initial === "ㄑ" || initial === "ㄒ") && /^u/.test(plain)) {
+    plain = "v" + plain.slice(1);
+  }
   let final = FINALS[plain];
   if (final === undefined) return null;
   if ((initial === "ㄐ" || initial === "ㄑ" || initial === "ㄒ") && plain.startsWith("v")) {
@@ -84,6 +88,18 @@ function pinyinToZhuyin(syllable) {
   }
   const body = initial + (final || "");
   return tone === 5 ? "˙" + body : body + TONE_SIGN[tone];
+}
+
+/**
+ * 变调归一：词典/词库给出的是语流变调（一 yí/yì、不 bú），但字库与字典条目按本调标注，
+ * 读音也按本调合成。这里统一回本调，避免出现“标注 bú、音频 bù”的不一致。
+ */
+function normalizeSandhi(cs, syl) {
+  return syl.map((s, i) => {
+    if (cs[i] === "一" && (s === "yí" || s === "yì")) return "yī";
+    if (cs[i] === "不" && s === "bú") return "bù";
+    return s;
+  });
 }
 
 // ---------- 多音字读音清理 ----------
@@ -138,6 +154,12 @@ function main() {
   const srcPoly = readings.polyphones || {};
   const gb = gbChars();
 
+  // 人工补充读音（pinyin-pro 单字多音表未覆盖的词内读音）
+  const extraPath = path.join(ROOT, "tools", "data", "poly-extra.json");
+  const extraPoly = fs.existsSync(extraPath)
+    ? JSON.parse(fs.readFileSync(extraPath, "utf8")).chars || {}
+    : {};
+
   // ---- 1. 多音字表回填 ----
   let polyChars = 0, polyReadings = 0, addedChars = 0;
   for (const [c, info] of Object.entries(lex)) {
@@ -145,13 +167,14 @@ function main() {
       ...((info.poly || []).map((r) => r.p)),
       ...((srcPoly[c]?.readings || []).map((r) => r.p)),
     ].filter(Boolean);
+    const extra = (extraPoly[c] || []).map((x) => x[0]).filter(Boolean);
     let readingsList;
     if (gb.has(c)) {
       const gen = cleanedReadings(c, info.p || "");
-      readingsList = [...new Set([...existing, ...gen])];
+      readingsList = [...new Set([...existing, ...gen, ...extra])];
     } else {
       // GB2312 之外只保留已有来源（佛道专用多音字），不用通用词典乱扩
-      readingsList = [...new Set(existing)];
+      readingsList = [...new Set([...existing, ...extra])];
     }
     const hadPoly = Array.isArray(info.poly) && info.poly.length > 1;
     if (readingsList.length > 1) {
@@ -163,6 +186,11 @@ function main() {
       if (!hadPoly) addedChars++;
     } else if (gb.has(c) && (!info.poly || info.poly.length <= 1)) {
       // 单音字保持原样（null 或原有单条）
+    }
+    // 注音兜底：主音注音为空串（j/q/x + üe 曾被误算成 null）时补算
+    if (info.p && !info.z) {
+      const z = pinyinToZhuyin(info.p);
+      if (z) info.z = z;
     }
   }
 
@@ -188,6 +216,23 @@ function main() {
   }
   audio.items = items;
 
+  // ---- 0. 基础词条与 readings.source.json 同步（old/modern/src/tts 以源文件为准）----
+  const srcFile = JSON.parse(
+    fs.readFileSync(path.join(ROOT, "tools", "data", "readings.source.json"), "utf8")
+  );
+  const srcIndex = new Map(
+    (srcFile.words || []).map(([w, oldP, modernP, ttsOld, ttsModern, source]) => [
+      w, { old: oldP, modern: modernP, ttsOld: ttsOld || w, ttsModern: ttsModern || w, src: source, diff: oldP !== modernP },
+    ])
+  );
+  for (const w of readings.words || []) {
+    const s = srcIndex.get(w.w);
+    if (!s) continue;
+    w.old = s.old; w.modern = s.modern; w.src = s.src; w.diff = s.diff;
+    w.ttsOld = s.ttsOld; w.ttsModern = s.ttsModern;
+    if (!w.kind) w.kind = s.diff ? "diff" : "poly";
+  }
+
   // ---- 3. 合并现代多音词条 + 标 kind ----
   const polyWordsPath = path.join(ROOT, "tools", "data", "poly-words.json");
   let polyWordsAdded = 0;
@@ -203,8 +248,13 @@ function main() {
     const have = new Set((readings.words || []).map((w) => w.w));
     for (const [w, py, tag] of srcWords) {
       if (!w || !py || have.has(w)) continue;
+      const cs = [...w];
+      let syl = py.trim().split(/\s+/);
+      if (cs.length !== syl.length) continue;
+      syl = normalizeSandhi(cs, syl);
+      const npy = syl.join(" ");
       readings.words.push({
-        w, old: py, modern: py,
+        w, old: npy, modern: npy,
         src: "现代多音词条（" + (tag || "pinyin-pro") + "）",
         kind: "poly", diff: false,
       });
@@ -228,14 +278,15 @@ function main() {
       for (const [w, py] of t.words || []) {
         if (!w || !py || have.has(w)) { classicSkipped++; continue; }
         const cs = [...w];
-        const syl = py.trim().split(/\s+/);
+        const syl0 = py.trim().split(/\s+/);
         // 长句不做词条（控制匹配开销与误命中；已收的词条足够覆盖语境）
         if (cs.length > 6) { classicSkipped++; continue; }
-        if (cs.length !== syl.length) {
+        if (cs.length !== syl0.length) {
           classicInvalid++;
           console.warn(`跳过（音节数不符）${t.title}「${w}」${py}`);
           continue;
         }
+        const syl = normalizeSandhi(cs, syl0);
         let valid = true, dis = false, hasPoly = false;
         for (let i = 0; i < cs.length; i++) {
           const known = knownOf(cs[i]);
@@ -254,7 +305,7 @@ function main() {
         // 无读音差异的长句没有判定价值，跳过；短词保留用于「此处读」标注
         if (!dis && !(hasPoly && cs.length <= 4)) { classicSkipped++; continue; }
         readings.words.push({
-          w, old: py, modern: py,
+          w, old: syl.join(" "), modern: syl.join(" "),
           src: `古文名篇词条（${t.title}）`,
           kind: "poly", diff: false,
         });
@@ -272,7 +323,7 @@ function main() {
     for (const [w, py] of srcIdioms) {
       if (!w || !py || have.has(w)) continue;
       const cs = [...w];
-      const syl = py.trim().split(/\s+/);
+      const syl = normalizeSandhi(cs, py.trim().split(/\s+/));
       if (cs.length !== syl.length) continue;
       const ok = cs.every((c, i) => {
         const info = lex[c];
@@ -282,7 +333,7 @@ function main() {
       });
       if (!ok) continue;
       readings.words.push({
-        w, old: py, modern: py,
+        w, old: syl.join(" "), modern: syl.join(" "),
         src: "四字词条（成语/固定短语）",
         kind: "poly", diff: false,
       });

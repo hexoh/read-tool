@@ -31,7 +31,7 @@
 
 ```bash
 cd android
-./gradlew :domain:test          # 领域逻辑单元测试（19 例）
+./gradlew :domain:test          # 领域逻辑单元测试（41 例）
 ./gradlew assembleDebug         # 产出 app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -55,25 +55,35 @@ android/                        ← 应用本体，唯一产物
     ui/update/                  更新卡片与更新页（介绍 → 授权 → 进度）
   app/src/main/assets/
     models/                     PP-OCRv6 small：det 9.4MB + rec 20MB + keys.txt
-    audio/{c,w}/                1436 条 m4a（运行时读取）
+    audio/{c,w}/                1544 条 m4a（运行时读取）
     data/                       7 个数据 json（运行时读取）
   app/src/main/res/             主题、自适应图标（mipmap-anydpi-v26）、字符串、FileProvider 路径
   domain/src/main/kotlin/       纯 Kotlin 领域层（零 Android 依赖）
     ReadingResolver / ContextJudge / HitTest / Forms / Readings / Model
     version/SemVer.kt           版本号解析与比较（更新检查用）
-  domain/src/test/              JUnit 测试（19 例）
+  domain/src/test/              JUnit 测试（41 例）
   build.gradle.kts  settings.gradle.kts  gradle/  gradlew
 
 tools/                          ← 数据与音频的"生产线"（不改数据不用碰）
   data/                         人工维护的唯一源
     readings.source.json        读音差异集（旧读 / 今读 + 出处 + TTS 同音串）
-    variants.json               异体字组
+    variants.json               异体字组（637 组）
+    poly-words.json             现代多音词条（由 build-poly-words.js 生成）
+    classic-words.json          古文名篇词条（人工整理，按篇目）
+    classic-idioms.json         四字成语补足层（当前为空）
+    poly-extra.json             人工补充字音（了 liào / 澄 dēng / 好 hāo）
+    review.json                 复核与审定签核登记（P4）
     demo.json                   示例页文本（字表 + 说明文，无经文）
   out/                          构建产物暂存区（见 §5）
     data/                       7 个 json，与 android assets 的 data 同步
-    audio/{c,w}/                1436 条 m4a
+    audio/{c,w}/                1544 条 m4a
   build-data.js                 生成基线数据 → tools/out/data（⚠️ 见 §5）
-  audio/build_by_pinyin.py      按拼音聚合生成音频（当前主路径）
+  expand-polyphones.js          多音字表回填 / 词条合并 / 注音 / py: 索引（幂等）
+  build-poly-words.js           现代多音词条 798 条（pinyin-pro 词典筛选）
+  build-variants.js             异体字组 637 组写入 lexicon.vari
+  review-readings.js            读音复核：机械校验 + 词典交叉 + 音频可播性 → 报告与签核清单
+  audio/build_by_pinyin.py      单字按拼音聚合生成音频
+  audio/build_extra.py          差异集重录 + 缺音词条整词音频（P4，现有 TTS）
   audio/build_audio.py          逐字生成音频（早期版本，保留参考）
   ocr/verify_ocr.py             OCR 管线回归校验（Python + onnxruntime）
   make-keystore.sh              生成 release 签名密钥 + 打印 CI Secrets
@@ -88,6 +98,7 @@ docs/                           ← 规格与设计记录
   ui-design.md                  UI 设计规格（色板被 Theme.kt 引用）
   brand.md                      图标与启动页：标记几何、色彩、用法、资产与导出
   audio-pack.md                 音频索引契约与转正路径
+  reading-review.md             读音复核流程、结论与审定签核方式（P4）
   release.md                    打包与发版：签名、Secrets、本地打包、换机自检
   update-and-versioning.md      自动升级方案：版本号规则、GitHub Releases 检查、下载安装
 
@@ -130,14 +141,19 @@ design/                         ← 品牌资产（改图标时用，日常开�
 | --- | --- | --- |
 | 字库 `lexicon.json` | 15,444 字 | GB2312 一二级 + BIG5 繁体 |
 | 通用读音 `pinyin.json` | 20,167 字 | 兜底读音，未经审定 |
-| 音频包 | 1,436 条 m4a（8.9 MB） | 单字 1,312（按 1,280 个拼音聚合）+ 词条 124 |
+| 音频包 | 1,544 条 m4a（9.66 MB） | 单字 1,312（按 1,280 个拼音聚合）+ 词条 232（差异集 124 + 缺音多音词条 108） |
+| 读音词条 `readings.json` | 1,425 条 | 差异集/佛道 105（其中旧/今读 19）+ 现代多音 798 + 古文名篇 522 |
+| 多音字表 `lexicon.poly` | 1,054 字 / 2,300 读音 | pinyin-pro 单字多音 + 人工补充 3 条，草稿 |
+| 异体字 `variants.json` | 637 组 / 1,328 字 | Unihan + OpenCC + 原人工组 |
 | 读音差异集 `readings.source.json` | 105 词条 + 16 差异字 | 旧读 / 今读的唯一人工入口 |
 | 语境词表 `context-terms.json` | ritual 139 + formulas | 诵读词组 + 纠错依据 |
 | 形近字表 `confusables.json` | 27 组 / 77 字 | **仅 Android 有**，手工维护，非脚本生成 |
 | OCR 模型 | det 9.4MB + rec 20MB | PP-OCRv6 small ONNX，Apache-2.0 |
 
-> **数据状态**：字库扩容部分的读音与全部音频均为 `draft-tts`（Tingting 合成草稿音），
-> 读音未经审定顾问复核。发版前需按 `docs/audio-pack.md §6` 转正。
+> **数据状态**：多音字表、1,425 条词条、637 组异体字已完成机械校验与词典交叉复核（**自检**，
+> 见 `docs/reading-review.md`、`tools/out/review/report.md`），但**未获审定人签核**（Q-2 未到位）；
+> 全部音频仍为 `draft-tts`（Tingting 草稿，P4 用现有 TTS 补录 108 条缺音词条整词音，并重选/核验 301 个多音代表字的单音节音频）。
+> 签核通过前不得作为发版读音，转正流程见 `docs/audio-pack.md §6`。
 
 ---
 
@@ -186,7 +202,8 @@ OCR 模型或参数调整后，用 `python3 tools/ocr/verify_ocr.py` 做横排 /
 ## 6. 测试
 
 ```bash
-cd android && ./gradlew :domain:test     # 19 例：读音判定 / 阅读顺序 / 语境 / 字形 / 命中
+cd android && ./gradlew :domain:test     # 41 例：读音判定 / 多音候选 / 古文词条 / 复核修正 / 语序 / 语境 / 字形 / 命中
+node tools/review-readings.js             # 数据复核（阻塞项未过时退出码 1）
 ```
 
 ---
@@ -212,8 +229,8 @@ App 自己也能更新：冷启动查一次 GitHub Releases（6h 节流），有
 
 ## 8. 已知限制
 
-- **读音审定**：15,444 字读音多为 fallback，未逐字审定；生僻 / 佛经字的旧读覆盖不足。
-- **发音**：按拼音聚合的草稿 TTS 音，同音字完全一样；非真人录音，未做 LUFS 响度归一。
+- **读音审定**：已完成机械与词典交叉自检（`docs/reading-review.md`），但尚无具名审定人签核；105 条差异集缺文献页码级出处，古文 522 条中 123 条与词典不同的异读待专家逐条确认；52 个多音读音无单音节音频（词条内由整词音覆盖）。
+- **发音**：按拼音聚合的草稿 TTS 音 + 108 条缺音词条整词音，同音字完全一样；非真人录音，未做 LUFS 响度归一。
 - **OCR 形近字**：`般→股`、`罣→罢`、`觀→覲`、`自→目` 等偶发误识，tiny 容量所限；已用词表 + 形近字表兜住大部分，不保证全对。
 - **词表纠错**：只对长度 ≥4 且形近的字生效，3 字词不参与，仍有低概率误纠。
 - **拍照历史**：依赖 `cacheDir` 临时图片，被系统清理后重开拍照页会回退到手动录入。

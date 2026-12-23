@@ -48,6 +48,10 @@ class Readings(
     val words: List<WordEntry>,
     val chars: Map<String, CharDiff>,
     val polyphones: Map<String, List<PolyReading>>,
+    /** 复核阶段：self-checked=已做机械/编辑复核；signed-off=审定人已签核（见 tools/data/review.json） */
+    val reviewStage: String = "",
+    /** 签核状态：pending-signoff / signed-off；空=未复核 */
+    val reviewStatus: String = "",
 ) {
     val byWord: Map<String, WordEntry> = words.associateBy { it.w }
     val maxLen: Int = words.maxOfOrNull { it.w.length } ?: 2

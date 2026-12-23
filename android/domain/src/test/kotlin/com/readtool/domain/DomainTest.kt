@@ -280,6 +280,105 @@ class ClassicWordsTest {
     }
 }
 
+class ReviewFixesTest {
+    private val read = Readings(
+        words = listOf(
+            WordEntry("了望台", "liào wàng tái", "liào wàng tái", "现代多音词条", "poly"),
+            WordEntry("专横", "zhuān hèng", "zhuān hèng", "现代多音词条", "poly"),
+            WordEntry("便宜", "pián yi", "pián yi", "现代多音词条", "poly"),
+            WordEntry("坦率", "tǎn shuài", "tǎn shuài", "现代多音词条", "poly"),
+            WordEntry("一觉", "yī jiào", "yī jiào", "现代多音词条", "poly"),
+            WordEntry("潦水", "lǎo shuǐ", "lǎo shuǐ", "古文名篇词条（滕王阁序）", "poly"),
+        ),
+        chars = mapOf(
+            "率" to CharDiff(Variant("shuài", "ㄕㄨㄞˋ"), Variant("lǜ", "ㄌㄩˋ"), "差异字"),
+        ),
+        polyphones = emptyMap(),
+    )
+    private val lex = Lexicon(
+        mapOf(
+            "了" to CharInfo(p = "liǎo", z = "ㄌㄧㄠˇ", poly = listOf(PolyReading("le", "˙ㄌㄜ"), PolyReading("liǎo", "ㄌㄧㄠˇ"), PolyReading("liào", "ㄌㄧㄠˋ"))),
+            "望" to CharInfo(p = "wàng", z = "ㄨㄤˋ"),
+            "台" to CharInfo(p = "tái", z = "ㄊㄞˊ"),
+            "专" to CharInfo(p = "zhuān", z = "ㄓㄨㄢ"),
+            "横" to CharInfo(p = "héng", z = "ㄏㄥˊ", poly = listOf(PolyReading("héng", "ㄏㄥˊ"), PolyReading("hèng", "ㄏㄥˋ"))),
+            "便" to CharInfo(p = "biàn", z = "ㄅㄧㄢˋ", poly = listOf(PolyReading("biàn", "ㄅㄧㄢˋ"), PolyReading("pián", "ㄆㄧㄢˊ"))),
+            "宜" to CharInfo(p = "yí", z = "ㄧˊ"),
+            "坦" to CharInfo(p = "tǎn", z = "ㄊㄢˇ"),
+            "率" to CharInfo(p = "lǜ", z = "ㄌㄩˋ", poly = listOf(PolyReading("lǜ", "ㄌㄩˋ"), PolyReading("shuài", "ㄕㄨㄞˋ"))),
+            "一" to CharInfo(p = "yī", z = "ㄧ"),
+            "觉" to CharInfo(p = "jué", z = "ㄐㄩㄝˊ", poly = listOf(PolyReading("jué", "ㄐㄩㄝˊ"), PolyReading("jiào", "ㄐㄧㄠˋ"))),
+            "潦" to CharInfo(p = "liáo", z = "ㄌㄧㄠˊ", poly = listOf(PolyReading("liáo", "ㄌㄧㄠˊ"), PolyReading("lào", "ㄌㄠˋ"), PolyReading("lǎo", "ㄌㄠˇ"))),
+            "水" to CharInfo(p = "shuǐ", z = "ㄕㄨㄟˇ"),
+        ),
+    )
+    private val r = ReadingResolver(read, lex)
+
+    @Test
+    fun `了望台的了好读 liào 并命中词条音频`() {
+        val p = page("了", "望", "台")
+        val res = r.resolve(p, p.chars[0], "general")
+        assertEquals("liào", res.primarySyllable)
+        assertEquals(MatchType.PHRASE, res.matchType)
+        assertEquals("w:了望台:modern", res.audioIds.first())
+        assertTrue(res.audioIds.contains("py:liào"))
+        assertTrue(res.candidates.any { it.p == "liǎo" })
+    }
+
+    @Test
+    fun `专横的横读 hèng 并由整词音频覆盖缺音节`() {
+        val p = page("专", "横")
+        val res = r.resolve(p, p.chars[1], "general")
+        assertEquals("hèng", res.primarySyllable)
+        assertEquals("w:专横:modern", res.audioIds.first())
+        assertTrue(res.candidates.any { it.p == "héng" })
+    }
+
+    @Test
+    fun `便宜为轻声词条，整词音频优先于单字回落`() {
+        val p = page("便", "宜")
+        val res = r.resolve(p, p.chars[1], "general")
+        assertEquals("yi", res.primarySyllable)
+        assertEquals("w:便宜:modern", res.audioIds.first())
+        assertEquals("此处读", res.label)
+    }
+
+    @Test
+    fun `词内读音的 py 音频必须排在差异字变体音频之前`() {
+        val p = page("坦", "率")
+        val res = r.resolve(p, p.chars[1], "general")
+        assertEquals("shuài", res.primarySyllable)
+        val py = res.audioIds.indexOf("py:shuài")
+        val vari = res.audioIds.indexOf("c:率:modern")
+        assertTrue(py in 0 until vari)
+    }
+
+    @Test
+    fun `词条跨越换行或分栏边界仍能命中`() {
+        // 竖排：潦 在第 0 列末字，水 在第 1 列首字；旧实现只搜当前列会漏掉「潦水」
+        val blocks = listOf(Block("body", "body", "v"))
+        val nodes = listOf(
+            CharNode(0, "潦", "body", col = 0, row = 0, box = rect()),
+            CharNode(1, "水", "body", col = 1, row = 0, box = rect()),
+        )
+        val p = PageModel(true, blocks, nodes).also { it.buildLines() }
+        val res = r.resolve(p, p.chars[0], "general")
+        assertEquals(MatchType.PHRASE, res.matchType)
+        assertEquals("潦水", res.phrase)
+        assertEquals("lǎo", res.primarySyllable)
+        assertTrue(res.audioIds.contains("py:lǎo"))
+    }
+
+    @Test
+    fun `一觉的觉读 jiào 且一已按本调标注`() {
+        val p = page("一", "觉")
+        val res = r.resolve(p, p.chars[1], "general")
+        assertEquals("jiào", res.primarySyllable)
+        assertEquals("yī jiào", res.p)
+        assertTrue(res.candidates.any { it.p == "jué" })
+    }
+}
+
 class ReadingOrderTest {
     @Test
     fun `竖排列号升序等于右起向左，页眉单独成行`() {

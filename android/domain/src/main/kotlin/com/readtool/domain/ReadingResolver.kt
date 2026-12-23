@@ -11,7 +11,8 @@ package com.readtool.domain
  *  - readings：旧读/今读差异的整词（或整字）展示行，保持旧行为；
  *  - candidates：该字全部已知读音（单音节），主读音在首位，供多音切换与纠正弹窗使用；
  *  - primarySyllable：主读音在本字上的音节（整词词条时取对应位置音节，如「般若」的 bō）；
- *  - audioIds：w:词条 → c:字:变体 → py:拼音 → c:字:any（py 命中现有按拼音聚合音频）。
+ *  - audioIds：w:词条 → py:拼音音节 → c:字:变体 → c:字:any（py 为精确音节，必须早于
+ *    c:字:变体，否则差异集字在词内会播成差异集读音而非词内读音）。
  */
 enum class MatchType { OVERRIDE, PHRASE, CHAR, PLAIN, UNKNOWN }
 
@@ -44,17 +45,34 @@ class ReadingResolver(
     private val lexicon: Lexicon,
     private val fallback: Map<String, String> = emptyMap(),
 ) {
+    /**
+     * 语境词条匹配：在同一 block 内按**阅读顺序拼接所有行/列**再匹配，
+     * 允许词条跨越换行或分栏边界。
+     * 旧实现只搜当前一行：当「潦水」「序属」等词条恰好被排版折到两行/两列时匹配失败，
+     * 字会回落默认读音（如「潦」读成 liáo 而不是 lǎo）。
+     */
     fun matchPhrase(page: PageModel, ch: CharNode): PhraseHit? {
         val hit = page.lineOf[ch.index] ?: return null
-        val text = hit.line.text
+        val sameBlock = page.lines.filter { it.blockId == hit.line.blockId }
+        if (sameBlock.isEmpty()) return null
+        val sb = StringBuilder()
+        var target = -1
+        for (line in sameBlock) {
+            for (node in line.chars) {
+                if (node.index == ch.index) target = sb.length
+                sb.append(node.c)
+            }
+        }
+        if (target < 0) return null
+        val text = sb.toString()
         val longest = minOf(readings.maxLen, text.length)
         for (len in longest downTo 2) {
-            var s = maxOf(0, hit.idx - len + 1)
-            while (s <= hit.idx && s + len <= text.length) {
+            val from = maxOf(0, target - len + 1)
+            val to = minOf(target, text.length - len)
+            for (s in from..to) {
                 val sub = text.substring(s, s + len)
                 val entry = readings.byWord[sub]
-                if (entry != null) return PhraseHit(sub, entry, hit.idx - s)
-                s++
+                if (entry != null) return PhraseHit(sub, entry, target - s)
             }
         }
         return null
@@ -219,15 +237,17 @@ class ReadingResolver(
             }
         }
 
-        // ---------- 音频候选：词条 → 字变体 → py:拼音（按拼音聚合）→ 字默认 ----------
+        // ---------- 音频候选：词条 → 拼音音节（精确）→ 字变体 → 字默认 ----------
+        // py:{音节} 必须排在 c:{字}:{variant} 之前：差异集字的 c:字:modern 是「该字差异集读法」，
+        // 不一定等于当前词条内读音（如「坦率」的率读 shuài，而 率:modern 音是 lǜ）。
         val audio = mutableListOf<String>()
         if (phrase != null && ovPinyin == null) {
             audio.add("w:${phrase.word}:$variant")
             audio.add("w:${phrase.word}:any")
         }
         if (!primarySyllable.isNullOrBlank()) {
-            if (variant == "old" || variant == "modern") audio.add("c:${ch.c}:$variant")
             audio.add("py:$primarySyllable")
+            if (variant == "old" || variant == "modern") audio.add("c:${ch.c}:$variant")
             audio.add("c:${ch.c}:any")
         } else {
             audio.add("c:${ch.c}:any")

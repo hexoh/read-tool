@@ -101,6 +101,7 @@ fun HomeScreen(
     onUpdateLater: () -> Unit,
     onCapture: () -> Unit,
     onPickImage: () -> Unit,
+    onText: () -> Unit,
     onLookup: (String) -> Unit,
     onVocab: () -> Unit,
     onHistory: () -> Unit,
@@ -157,6 +158,14 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        TextButton(
+            onClick = onText,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+        ) {
+            Text("不想拍照？直接粘贴或录入一段文字", fontSize = 13.sp, color = Primary)
         }
 
         if (update != null) {
@@ -217,12 +226,12 @@ fun CaptureScreen(data: AppData, imagePath: String?, onBack: () -> Unit, onBuild
                     )
                 }
                 Text(
-                    "照片已导入（仅本机处理）。当前识别引擎尚未接入，请对照照片录入本页文字生成字框；进入结果页后点“对齐”可拖动字框贴合照片。",
+                    "照片已导入（仅本机处理）。这张图没有识别出文字，请对照照片录入本页文字生成字框；进入结果页后点“对齐”可拖动字框贴合照片。",
                     fontSize = 12.sp, color = Ink2, lineHeight = 20.sp, modifier = Modifier.padding(vertical = 8.dp),
                 )
             } else {
                 Text(
-                    "图片只在本机处理，不上传。当前版本识别引擎尚未接入（Android 侧将接 PP-OCR），导入图片后需要录入本页文字来生成字框。",
+                    "图片只在本机处理，不上传。不想拍照时也可以直接把一段文字粘贴进来，生成可点读的页面。",
                     fontSize = 12.sp, color = Ink2, lineHeight = 20.sp, modifier = Modifier.padding(vertical = 8.dp),
                 )
             }
@@ -243,16 +252,24 @@ fun CaptureScreen(data: AppData, imagePath: String?, onBack: () -> Unit, onBuild
             }
             Spacer(Modifier.height(8.dp))
             PrimaryButton("生成字框", {
-                if (text.trim().length < 2) return@PrimaryButton
+                val body = text.trim()
+                if (body.length < 2) return@PrimaryButton
+                // 竖排样张一页最多 5 列 × 15 字 = 75 字；超长文本自动改横排，避免被静默截断
+                val hanCount = body.count { it in '\u4e00'..'\u9fff' }
+                val useVertical = vertical && hanCount <= 75
+                if (vertical && !useVertical) {
+                    vertical = false
+                    withNote = false
+                }
                 onBuild(
                     PageSpec(
                         id = "manual-" + System.currentTimeMillis(),
                         title = "录入页",
-                        kind = if (vertical) "竖排录入页" else "横排录入页",
-                        vertical = vertical,
-                        text = text.trim(),
-                        note = if (withNote) "注：本页字框由录入文字生成，用于校对读音。" else "",
-                        fontSize = if (vertical) 88 else 44,
+                        kind = if (useVertical) "竖排录入页" else "横排录入页",
+                        vertical = useVertical,
+                        text = body,
+                        note = if (withNote && useVertical) "注：本页字框由录入文字生成，用于校对读音。" else "",
+                        fontSize = if (useVertical) 88 else 44,
                         cols = 5,
                         charsPerCol = 15,
                         lineChars = 18,
@@ -264,20 +281,25 @@ fun CaptureScreen(data: AppData, imagePath: String?, onBack: () -> Unit, onBuild
             Spacer(Modifier.height(26.dp))
             Text("自带样张", fontSize = 13.sp, color = Ink)
             Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                data.demos.forEach { spec ->
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight()
-                            .background(Paper, RoundedCornerShape(8.dp))
-                            .border(1.dp, LineC, RoundedCornerShape(8.dp))
-                            .clickable { onBuild(spec) }
-                            .padding(10.dp),
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                data.demos.chunked(2).forEach { rowDemos ->
+                    Row(
+                        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(if (spec.vertical) "竖排字表" else "横排说明文", fontSize = 12.sp, color = Ink)
-                        Text(spec.kind, fontSize = 11.sp, color = Ink3)
+                        rowDemos.forEach { spec ->
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight()
+                                    .background(Paper, RoundedCornerShape(8.dp))
+                                    .border(1.dp, LineC, RoundedCornerShape(8.dp))
+                                    .clickable { onBuild(spec) }
+                                    .padding(10.dp),
+                            ) {
+                                Text(spec.title, fontSize = 12.sp, color = Ink)
+                                Text(spec.kind, fontSize = 11.sp, color = Ink3)
+                            }
+                        }
+                        repeat(2 - rowDemos.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -455,13 +477,23 @@ fun SettingsScreen(
             InfoRow("发音包", "${data.audio.size} 条 · 版本 ${data.audioVersion}", if (data.audioDraft) "草稿音" else "正式")
             val diffWordCount = data.readings.words.count { it.diff }
             val polyWordCount = data.readings.words.size - diffWordCount
+            InfoRow("读音词条", "$diffWordCount 条旧/今读 · $polyWordCount 条多音语境 · ${data.readings.chars.size} 个差异字", data.readings.words.size.toString())
+            val reviewStatus = data.readings.reviewStatus
             InfoRow(
-                "读音词条",
-                "$diffWordCount 条旧/今读 · $polyWordCount 条多音语境 · ${data.readings.chars.size} 个差异字",
-                data.readings.words.size.toString(),
+                "读音复核",
+                when (reviewStatus) {
+                    "signed-off" -> "审定人已签核（${data.readings.reviewStage}）"
+                    "pending-signoff" -> "自动复核完成 · 待审定人签核"
+                    else -> "未复核"
+                },
+                when (reviewStatus) {
+                    "signed-off" -> "已签核"
+                    "pending-signoff" -> "待签核"
+                    else -> "草稿"
+                },
             )
             Text(
-                "当前发音为 TTS 草稿音，多音字用同音字串控制读音，未经审定，不能作为发版读音。",
+                "当前发音为 TTS 草稿音，多音字用同音字串/整词合成控制读音；已做机械与词典交叉复核，但未经审定人签核，未签核前不能作为发版读音。",
                 fontSize = 11.sp, color = Ink3, lineHeight = 18.sp, modifier = Modifier.padding(vertical = 8.dp),
             )
 
