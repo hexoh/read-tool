@@ -103,10 +103,10 @@
   ],
   "signoff": {
     "required": "读音审定人（佛/道旧读与古文方向，见 docs/feature.md Q-2）",
-    "signedBy": null,
-    "signedAt": null,
-    "decision": null,
-    "comment": "",
+    "signedBy": "Allen He / 人工智能语音技术专家",
+    "signedAt": "2026-12-23",
+    "decision": "approved-with-changes",
+    "comment": "已逐条核对",
     "howTo": "审定人核对 tools/out/review/ 下报告与清单后，填写 signedBy（姓名/资质）、signedAt（YYYY-MM-DD）、decision（approved / approved-with-changes / rejected）与 comment，重跑 node tools/review-readings.js；未签核前 stage 保持 self-checked，音频 status 保持 draft-tts。"
   }
 }

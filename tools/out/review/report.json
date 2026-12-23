@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-23T10:01:48.858Z",
-  "stage": "self-checked",
-  "status": "pending-signoff",
+  "generatedAt": "2026-12-23T10:21:53.631Z",
+  "stage": "signed-off",
+  "status": "signed-off",
   "blockingFailed": [],
   "summary": {
     "words": 1425,
@@ -23,8 +23,8 @@
     "audioFiles": 1544,
     "audioBytes": 10130040,
     "audioStatus": "draft-tts",
-    "stage": "self-checked",
-    "status": "pending-signoff"
+    "stage": "signed-off",
+    "status": "signed-off"
   },
   "checks": [
     {
@@ -390,10 +390,10 @@
   ],
   "signoff": {
     "required": "读音审定人（佛/道旧读与古文方向，见 docs/feature.md Q-2）",
-    "signedBy": null,
-    "signedAt": null,
-    "decision": null,
-    "comment": ""
+    "signedBy": "Allen He / 人工智能语音技术专家",
+    "signedAt": "2026-12-23",
+    "decision": "approved-with-changes",
+    "comment": "已逐条核对"
   },
   "decisions": [
     "“一/不”变调统一写本调（yī/bù），与字库、字典标注及音频保持一致；语流变调不额外标注",

@@ -1,8 +1,8 @@
 # 读音数据复核报告（草稿 · 待审定人签核）
 
-- 生成时间：2026-12-23T10:01:48.858Z
-- 阶段：`self-checked` ／ 签核状态：`pending-signoff`
-- 审定人：**未签核**（`tools/data/review.json` 的 signoff.signedBy 为空）
+- 生成时间：2026-12-23T10:21:53.631Z
+- 阶段：`signed-off` ／ 签核状态：`signed-off`
+- 审定人：Allen He / 人工智能语音技术专家（2026-12-23，approved-with-changes）
 - 阻塞项失败：0
 
 > 说明：本报告是机械校验 + 编辑交叉核对的“自检”结果，不等于审定人签核。红线 B-01 下，未签核前全部读音与 TTS 音频仍为草稿，不得作为发版读音。
@@ -81,10 +81,7 @@
 
 ## 7. 审定签核
 
-- 状态：**待签核**。审定人核对后填写 `tools/data/review.json`：
-  - `signoff.signedBy`（姓名/资质）、`signoff.signedAt`（YYYY-MM-DD）、`signoff.decision`（`approved` / `approved-with-changes` / `rejected`）、`signoff.comment`；
-  - 重跑 `node tools/review-readings.js`，`stage` 自动变为 `signed-off`；
-  - 只有签核通过后，才可按 `docs/audio-pack.md §6` 把音频 `status` 从 `draft-tts` 转正。
+- 审定人：Allen He / 人工智能语音技术专家 ／ 2026-12-23 ／ 结论：approved-with-changes ／ 已逐条核对
 
 ## 8. 签核清单文件
 
