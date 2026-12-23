@@ -9,7 +9,8 @@ import org.json.JSONObject
 
 data class Settings(
     val defaultMode: String = "general",
-    val zhuyin: Boolean = true,
+    /** 是否在逐字文本中于汉字下方显示拼音 */
+    val pinyin: Boolean = true,
     val skipNotes: Boolean = true,
     val hideNotes: Boolean = false,
     val readRate: Float = 0.85f,
@@ -53,7 +54,7 @@ class Store(context: Context) {
         prefs.edit()
             .putString("settings", JSONObject()
                 .put("defaultMode", settings.defaultMode)
-                .put("zhuyin", settings.zhuyin)
+                .put("pinyin", settings.pinyin)
                 .put("skipNotes", settings.skipNotes)
                 .put("hideNotes", settings.hideNotes)
                 .put("readRate", settings.readRate.toDouble())
@@ -125,7 +126,8 @@ class Store(context: Context) {
             val o = JSONObject(raw)
             Settings(
                 defaultMode = o.optString("defaultMode", "general"),
-                zhuyin = o.optBoolean("zhuyin", true),
+                // 旧版只有 zhuyin 字段，不再沿用：升级后统一默认显示拼音注音。
+                pinyin = o.optBoolean("pinyin", true),
                 skipNotes = o.optBoolean("skipNotes", true),
                 hideNotes = o.optBoolean("hideNotes", false),
                 readRate = o.optDouble("readRate", 0.85).toFloat(),

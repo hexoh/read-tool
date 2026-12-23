@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -113,7 +114,6 @@ fun ResultScreen(
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var zoom by remember { mutableStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
-    var fitted by remember { mutableStateOf(false) }
 
     val hasPhoto = ui.photoImage != null
     // 底图尺寸：有照片用照片，否则用样张渲染图
@@ -139,16 +139,39 @@ fun ResultScreen(
 
     fun scale(): Float = fitScale() * zoom
 
-    fun centerOffset(): Offset {
-        val s = scale()
+    fun centerOffset(atZoom: Float = zoom): Offset {
+        val s = fitScale() * atZoom
         return Offset((viewport.width - pageW * s) / 2f, (viewport.height - pageH * s) / 2f)
+    }
+
+    /**
+     * 把画布偏移限制在可视区内：
+     * - 页面小于视口（默认 1x 或缩小）时始终居中，单指上划/鼠标滚动不会把字拖走；
+     * - 放大后允许拖动查看，但内容边缘不能离开视口，避免拖出大片空白。
+     */
+    fun clampOffset(candidate: Offset, atZoom: Float): Offset {
+        if (viewport.width <= 0 || viewport.height <= 0) return Offset.Zero
+        val s = fitScale() * atZoom
+        val contentW = pageW * s
+        val contentH = pageH * s
+        val x = if (contentW <= viewport.width) {
+            (viewport.width - contentW) / 2f
+        } else {
+            candidate.x.coerceIn(viewport.width - contentW, 0f)
+        }
+        val y = if (contentH <= viewport.height) {
+            (viewport.height - contentH) / 2f
+        } else {
+            candidate.y.coerceIn(viewport.height - contentH, 0f)
+        }
+        return Offset(x, y)
     }
 
     LaunchedEffect(viewport, ui) {
         frame = initialFrame(ui)
-        if (!fitted && viewport.width > 0) {
-            offset = centerOffset()
-            fitted = true
+        // 工具栏/提示条高度变化或新页面载入后，重新保证画布不越界。
+        if (viewport.width > 0 && viewport.height > 0) {
+            offset = clampOffset(offset, zoom)
         }
     }
 
@@ -235,7 +258,7 @@ fun ResultScreen(
             action = {
                 Text("⤢", fontSize = 18.sp, color = Ink2, modifier = Modifier.clickable {
                     zoom = 1f
-                    offset = centerOffset()
+                    offset = centerOffset(1f)
                     frame = initialFrame(ui)
                 })
             },
@@ -315,9 +338,11 @@ fun ResultScreen(
                                 } else {
                                     val newZoom = (zoom * gestureZoom).coerceIn(0.35f, 4f)
                                     val imgPoint = (centroid - offset) / oldS
-                                    zoom = newZoom
                                     val newS = fitScale() * newZoom
-                                    offset = centroid - imgPoint * newS + pan
+                                    val candidate = centroid - imgPoint * newS + pan
+                                    zoom = newZoom
+                                    // 1x 及以下由 clampOffset 强制居中；放大后也只能拖到内容边缘。
+                                    offset = clampOffset(candidate, newZoom)
                                 }
                             }
                         }
@@ -395,47 +420,61 @@ fun ResultScreen(
                         .fillMaxWidth()
                         .heightIn(max = 330.dp),
                 ) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 6.dp), horizontalArrangement = Arrangement.End) {
-                            Text("✕", fontSize = 16.sp, color = Ink3, modifier = Modifier.padding(6.dp).clickable {
-                                selected = null
-                            })
+                    Column(Modifier.fillMaxWidth()) {
+                        // 关闭按钮固定在浮层顶部，不随下方字卡内容滚动。
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 2.dp, end = 4.dp),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            Box(
+                                Modifier.size(48.dp).clickable { selected = null },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("✕", fontSize = 16.sp, color = Ink3)
+                            }
                         }
-                        CharCard(
-                            char = ch.c,
-                            reading = r,
-                            info = data.lexicon[ch.c],
-                            lex = data.lexicon,
-                            settings = settings,
-                            formKey = formKey,
-                            onFormKey = { formKey = it },
-                            inVocab = store.inVocab(ch.c, r.p ?: ""),
-                            onAdd = {
-                                store.toggleVocab(
-                                    VocabItem(
-                                        c = ch.c, p = r.p ?: "", z = r.z ?: "",
-                                        variant = r.variant ?: "", source = r.source,
-                                        ts = System.currentTimeMillis(),
+                        Column(
+                            Modifier.fillMaxWidth().weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            CharCard(
+                                char = ch.c,
+                                reading = r,
+                                info = data.lexicon[ch.c],
+                                lex = data.lexicon,
+                                formKey = formKey,
+                                onFormKey = { formKey = it },
+                                inVocab = store.inVocab(ch.c, r.p ?: ""),
+                                onAdd = {
+                                    store.toggleVocab(
+                                        VocabItem(
+                                            c = ch.c, p = r.p ?: "", z = r.z ?: "",
+                                            variant = r.variant ?: "", source = r.source,
+                                            ts = System.currentTimeMillis(),
+                                        )
                                     )
-                                )
-                            },
-                            onCorrect = { correctionFor = ch },
-                            onSpeakPoly = { p -> player.speak(p.p) },
-                            hasAudio = player.pick(r.audioIds) != null,
-                            conf = ch.conf,
-                        )
+                                },
+                                onCorrect = { correctionFor = ch },
+                                onSpeakPoly = { p -> player.speak(p.p) },
+                                hasAudio = player.pick(r.audioIds) != null,
+                                conf = ch.conf,
+                            )
+                        }
                     }
                 }
             }
         }
 
         // 工具条
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             ToolItem(if (mode == "scripture") "旧读" else "今读", "◐", mode == "scripture") {
                 modeOverride = if (mode == "scripture") "general" else "scripture"
             }
-            ToolItem("注音", "ㄅ", settings.zhuyin) {
-                store.update { it.copy(zhuyin = !it.zhuyin) }
+            ToolItem("拼音", "拼", settings.pinyin) {
+                store.update { it.copy(pinyin = !it.pinyin) }
             }
             ToolItem(if (readJob != null) "停止" else "朗读", if (readJob != null) "■" else "▶", readJob != null) {
                 if (readJob != null) stopRead()
@@ -503,8 +542,9 @@ fun ResultScreen(
 @Composable
 private fun RowScope.ToolItem(label: String, icon: String, active: Boolean, onClick: () -> Unit) {
     Column(
-        Modifier.weight(1f).clickable { onClick() }.padding(vertical = 6.dp),
+        Modifier.weight(1f).heightIn(min = 48.dp).clickable { onClick() }.padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(icon, fontSize = 15.sp, color = if (active) Primary else Ink2)
         Text(label, fontSize = 11.sp, color = if (active) Primary else Ink2)
@@ -531,7 +571,10 @@ private fun TextView(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(ch.c, fontFamily = FontFamily.Serif, fontSize = 24.sp, color = Ink)
-                        Text(r.z ?: r.p ?: "", fontSize = 9.sp, color = Ink3)
+                        // 字下只显示拼音；关闭底栏“拼音”后整行标注隐藏，汉字本身不变。
+                        if (store.settings.pinyin) {
+                            Text(r.p ?: "", fontSize = 9.sp, color = Ink3)
+                        }
                     }
                 }
             }

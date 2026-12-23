@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -122,7 +123,6 @@ fun LookupScreen(
                         reading = r,
                         info = data.lexicon[node.c],
                         lex = data.lexicon,
-                        settings = store.settings,
                         formKey = formKeys[node.c] ?: "origin",
                         onFormKey = { formKeys = formKeys + (node.c to it) },
                         inVocab = store.inVocab(node.c, r.p ?: ""),
@@ -145,7 +145,7 @@ fun LookupScreen(
                                     if (ms <= 0) player.speak(r.p ?: node.c)
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().height(42.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Primary),
                         ) { Text("播放读音", color = Color.White, fontSize = 14.sp) }

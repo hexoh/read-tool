@@ -5,17 +5,24 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,6 +90,18 @@ data class PageUi(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // targetSdk 35 在 Android 15+ 默认强制边到边；统一开启后由 Compose 处理安全区。
+        // 应用始终是浅色纸色背景，因此状态栏和导航栏固定使用深色图标。
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+        )
         setContent {
             var data by remember { mutableStateOf<AppData?>(null) }
             var store by remember { mutableStateOf<Store?>(null) }
@@ -93,15 +112,23 @@ class MainActivity : ComponentActivity() {
                 data = withContext(Dispatchers.IO) { Assets.load(assets) }
             }
             ReadToolTheme {
-                // 载入期间停在品牌启动页，载好后淡出 —— 不硬切，也不做假的等待动画
-                Crossfade(targetState = data, animationSpec = tween(260), label = "boot") { d ->
-                    val s = store
-                    if (d == null || s == null) {
-                        SplashScreen()
-                    } else {
-                        val player = remember { SoundPlayer(applicationContext, d.audio) }
-                        DisposableEffect(Unit) { onDispose { player.release() } }
-                        ReadToolApp(d, s, player)
+                // safeDrawing 覆盖状态栏、刘海/挖孔和手势/三键导航；ime 让输入框弹出键盘时仍可操作。
+                // 只在这里统一避让，内部页面不再重复添加 statusBars/navigationBars padding。
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(Bg)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)),
+                ) {
+                    // 载入期间停在品牌启动页，载好后淡出 —— 不硬切，也不做假的等待动画
+                    Crossfade(targetState = data, animationSpec = tween(260), label = "boot") { d ->
+                        val s = store
+                        if (d == null || s == null) {
+                            SplashScreen()
+                        } else {
+                            val player = remember { SoundPlayer(applicationContext, d.audio) }
+                            DisposableEffect(Unit) { onDispose { player.release() } }
+                            ReadToolApp(d, s, player)
+                        }
                     }
                 }
             }

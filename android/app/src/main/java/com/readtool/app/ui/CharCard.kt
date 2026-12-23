@@ -5,12 +5,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -24,9 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.readtool.app.data.Settings
 import com.readtool.domain.CharInfo
 import com.readtool.domain.Forms
 import com.readtool.domain.Lexicon
@@ -45,7 +50,6 @@ fun CharCard(
     reading: ReadingResult,
     info: CharInfo?,
     lex: Lexicon,
-    settings: Settings,
     formKey: String,
     onFormKey: (String) -> Unit,
     onAdd: () -> Unit,
@@ -67,7 +71,7 @@ fun CharCard(
                 fontFamily = FontFamily.Serif,
                 fontSize = 52.sp,
                 color = Ink,
-                modifier = Modifier.width(64.dp),
+                modifier = Modifier.widthIn(min = 64.dp),
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.fillMaxWidth()) {
@@ -81,9 +85,6 @@ fun CharCard(
                             Spacer(Modifier.width(6.dp))
                             Text("无录音", color = Warn, fontSize = 10.sp)
                         }
-                    }
-                    if (settings.zhuyin && primary.z != null) {
-                        Text(primary.z ?: "", color = Ink3, fontSize = 12.sp)
                     }
                 } else {
                     Text("暂无读音", color = Ink2, fontSize = 16.sp)
@@ -102,9 +103,6 @@ fun CharCard(
                         Text(c.p, color = Ink2, fontSize = 15.sp)
                         Spacer(Modifier.width(6.dp))
                         Tag(c.label.ifBlank { "读音" }, false)
-                    }
-                    if (settings.zhuyin && c.z != null) {
-                        Text(c.z ?: "", color = Ink3, fontSize = 12.sp)
                     }
                 }
             }
@@ -174,7 +172,7 @@ fun CharCard(
                         modifier = Modifier.clickable { onSpeakPoly(p) },
                     ) {
                         Text(
-                            p.p + (p.z?.let { " $it" } ?: ""),
+                            p.p,
                             fontSize = 11.sp, color = Ink2,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
@@ -183,13 +181,31 @@ fun CharCard(
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onAdd, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp)) {
-                Text(if (inVocab) "已在生字本" else "加入生字本", fontSize = 13.sp)
+        Row(
+            Modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = onAdd,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    if (inVocab) "已在生字本" else "加入生字本",
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                )
             }
             if (onCorrect != null) {
-                OutlinedButton(onClick = onCorrect, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp)) {
-                    Text("纠正读音", fontSize = 13.sp)
+                OutlinedButton(
+                    onClick = onCorrect,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text("纠正读音", fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -212,7 +228,7 @@ fun Tag(text: String, primary: Boolean) {
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, height: Int = 56) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(height.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = height.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Primary),
     ) {
