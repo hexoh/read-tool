@@ -16,6 +16,10 @@
   `## [x.y.z]` section into the GitHub Release body, replacing `generate_release_notes` (which only
   listed commit titles — the first release ended up with nothing but a `Full Changelog` link).
   A missing section fails the build instead of publishing an empty release page
+- Release notes no longer need hand-editing on every release: without a `## [x.y.z]` section,
+  `tools/extract-release-notes.sh` now groups commits since the previous tag by Conventional Commit
+  prefix (`feat` → Added, `fix` → Fixed, docs/ci/refactor/… → Changed). Hand-written sections
+  still take precedence
 
 ---
 

@@ -26,7 +26,7 @@ checkout → JDK 21 → Android SDK → 从 Secrets 还原 keystore
         → 校验 tag 格式与 versionCode 递增
         → :domain:test
         → assembleRelease（versionName 取自 tag，versionCode 由 tag 推导）
-        → 从 CHANGELOG.md 抽 `## [<版本>]` 段落作为 Release 正文
+        → 生成 Release 正文（CHANGELOG 手写段优先，缺省按提交自动分组）
         → readtool-<版本>.apk + .apk.sha256 挂到对应 Release
 ```
 
@@ -77,15 +77,22 @@ git push --tags
 
 完成后到仓库 Releases 页面下载 `readtool-1.2.0.apk`。
 
-Release 页面上那段正文**不是 GitHub 自动生成的**（自动生成只会罗列 commit 标题，首次发版
+Release 页面上那段正文**不是 GitHub 原生自动生成的**（那种只会罗列 commit 标题，首次发版
 甚至只剩一行 `Full Changelog` 链接——v1.0.0 就踩过这个坑），而是由
-`tools/extract-release-notes.sh` 从 `CHANGELOG.md` 里抽出 `## [1.2.0]` 那一段原样写入。
+`tools/extract-release-notes.sh` 生成，两个来源按顺序取：
 
-所以发版前**只有一件额外的事**：确认 `CHANGELOG.md` 里已经有 `## [1.2.0]` 这个段落
-（把 `[Unreleased]` 切出来并写上日期）。忘切的话 CI 会停在 `Extract release notes from
-CHANGELOG` 这一步并报错，不会发出一个空正文的 Release。
+1. `CHANGELOG.md` 里有 `## [1.2.0]` 手写段落 → 原样用它（重要版本建议写，措辞可控）
+2. 没有手写段落 → 按 Conventional Commits 自动整理上一个 tag 到当前 tag 的提交
+   （`feat`→Added、`fix`→Fixed，`perf`/`refactor`/`docs`/`ci` 等→Changed），正文开头会注明
+   `Auto-generated from commits ...`
 
-不需要你在本地跑任何命令——校验在 workflow 里，跟着 tag 一起执行。想提前看一眼正文长什么样：
+所以**日常发版不用再手动切 CHANGELOG**，推 tag 就行。前提是提交信息守 Conventional Commits
+（`feat:` / `fix:` / `ci:` …），否则该条会落到 Changed 里。
+
+两者都拿不到内容（没有手写段、且范围内没有提交）时 CI 才会停在 `Extract release notes` 并
+报错，不会发出空正文的 Release。
+
+不需要你在本地跑任何命令——都在 workflow 里跟着 tag 执行。想提前看正文长什么样：
 
 ```bash
 bash tools/extract-release-notes.sh v1.2.0        # 只打印，不改任何文件
