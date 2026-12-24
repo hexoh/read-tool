@@ -81,6 +81,7 @@ tools/                          ← the "production line" for data and audio (sk
   build-poly-words.js           modern polyphone entries, 798 (filtered from pinyin-pro dictionary)
   build-variants.js             writes 637 variant groups into lexicon.vari
   review-readings.js            data review: mechanical + dictionary cross-check + audio lookup → report & sign-off sheets
+  promote-audio.js              post-sign-off promotion: draft-tts → tts-signed (syncs assets)
   audio/build_by_pinyin.py      single-character audio aggregated by pinyin
   audio/build_extra.py          re-record fixed TTS strings + word-level audio for missing syllables (P4)
   audio/build_audio.py          per-character audio generation (early version, kept for reference)
@@ -142,17 +143,17 @@ design/                         ← brand assets (only when changing the icon; n
 | General readings `pinyin.json` | 20,167 characters | fallback readings, unaudited |
 | Audio pack | 1,544 m4a clips (9.66 MB) | 1,312 single characters (aggregated over 1,280 pinyin syllables) + 232 entries (124 variant-set + 108 whole-word clips for missing syllables) |
 | Reading entries `readings.json` | 1,425 entries | 105 variant-set/religious (19 old-vs-current) + 798 modern polyphone + 522 classical |
-| Polyphone table `lexicon.poly` | 1,054 characters / 2,300 readings | pinyin-pro single-character polyphones + 3 manual additions, draft |
+| Polyphone table `lexicon.poly` | 1,054 characters / 2,300 readings | pinyin-pro single-character polyphones + 3 manual additions, signed off (sampled) |
 | Variant groups `variants.json` | 637 groups / 1,328 characters | Unihan + OpenCC + original manual groups |
 | Reading variants `readings.source.json` | 105 entries + 16 variant characters | the only manual entry point for old / current readings |
 | Context term list `context-terms.json` | ritual 139 + formulas | chant phrases + correction evidence |
 | Look-alike table `confusables.json` | 27 groups / 77 characters | **Android only**, hand-maintained, not script-generated |
 | OCR models | det 9.4MB + rec 20MB | PP-OCRv6 small ONNX, Apache-2.0 |
 
-> **Data status**: the polyphone table, 1,425 entries and 637 variant groups have passed a mechanical
-> and dictionary cross-check (**self-check**, see `docs/reading-review.md` and `tools/out/review/report.md`),
-> but **no named expert has signed off** yet (open item Q-2). All audio remains `draft-tts` (Tingting drafts;
-> P4 added 108 whole-word clips via the existing TTS and rebuilt 301 ambiguous-rep syllable clips). Do not ship as audited readings until sign-off; promotion path in `docs/audio-pack.md §6`.
+> **Data status**: mechanical and dictionary cross-checks pass (`docs/reading-review.md`, `tools/out/review/report.md`);
+> **Allen He (AI speech technology specialist)** signed off on 2026-12-23 (`approved-with-changes`, "checked item by item"),
+> and the audio pack is promoted to `v0.4.0-signed-tts` (`status: tts-signed`, final Tingting TTS synthetic audio, **not human recordings**).
+> Known retained items are listed as O-01–O-07 in the report (52 polyphone syllables without a standalone clip, 7 interjections without zhuyin, variant-set citations pending, etc.).
 
 ---
 

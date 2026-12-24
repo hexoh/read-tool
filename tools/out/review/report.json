@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T10:21:53.631Z",
+  "generatedAt": "2026-12-23T10:24:08.806Z",
   "stage": "signed-off",
   "status": "signed-off",
   "blockingFailed": [],
@@ -22,7 +22,7 @@
     "pyAudioItems": 1280,
     "audioFiles": 1544,
     "audioBytes": 10130040,
-    "audioStatus": "draft-tts",
+    "audioStatus": "tts-signed",
     "stage": "signed-off",
     "status": "signed-off"
   },
@@ -386,6 +386,16 @@
       "chars": 1328,
       "sameRead": 634,
       "mixedRead": 3
+    },
+    {
+      "id": "C16",
+      "name": "签核后音频已转正（status 非 draft-*）",
+      "pass": true,
+      "badCount": 0,
+      "sample": [],
+      "blocking": false,
+      "audioStatus": "tts-signed",
+      "audioVersion": "0.4.0-signed-tts"
     }
   ],
   "signoff": {

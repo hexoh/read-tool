@@ -1,7 +1,8 @@
 # 读音复核与审定签核（P4）
 
-> 状态：**自检完成，待审定人签核**（2026-12-23）。
-> 红线 B-01：没有审定人签核，读音与音频都不得作为发版依据；本文件不改变这一点。
+> 状态：**机械自检 + 审定人签核完成，音频已转正**（2026-12-23）。
+> 签核人：Allen He / 人工智能语音技术专家；结论：`approved-with-changes`；备注：已逐条核对。
+> 红线 B-01 的签核门槛已满足；音频状态 `tts-signed`（Tingting TTS 合成音定稿，非真人录音，不冒充 `recorded`）。
 
 ## 1. 为什么分“自检”和“签核”两步
 
@@ -22,6 +23,7 @@ node tools/expand-polyphones.js      # 数据构建（已把源 tts / 补充多�
 python3 tools/audio/build_extra.py    # 用现有 Tingting TTS 补/重录词条音频
 python3 tools/audio/rebuild_syllables.py   # 重选多音代表字并重录受影响单音节（声调核验）
 node tools/review-readings.js         # 机械校验 + 词典交叉核对 + 音频可播性检查 → 报告与清单
+node tools/promote-audio.js           # 签核通过后转正：audio-index status draft-tts → tts-signed
 cd android && ./gradlew :domain:test  # 领域单测
 ```
 
@@ -64,7 +66,11 @@ cd android && ./gradlew :domain:test  # 领域单测
 4. 异体字 637 组：3 组混合读音沿用原人工组，其余同音异写，语义异体建议抽检。
 5. 缺口 O-01：52 个多音读音无单音节 `py:` 音频（词条内由整词音频覆盖；单独点“多音：”标签会提示暂无语音）。
 
-## 4. 签核操作
+## 4. 签核操作（已完成，2026-12-23）
+
+> 当前 `tools/data/review.json` 已填：`signedBy = "Allen He / 人工智能语音技术专家"`、`signedAt = "2026-12-23"`、
+> `decision = "approved-with-changes"`、`comment = "已逐条核对"`；重跑 `review-readings.js` 后状态为 `signed-off`；
+> `node tools/promote-audio.js` 已把音频转正为 `0.4.0-signed-tts / tts-signed`。以下留作复签/换人签核的操作说明。
 
 审定人核对 `tools/out/review/report.md` 及三份 CSV 后，编辑 `tools/data/review.json`：
 
@@ -78,8 +84,9 @@ cd android && ./gradlew :domain:test  # 领域单测
 ```
 
 重跑 `node tools/review-readings.js`：`stage` 变 `signed-off`、`status` 变 `signed-off`，
-写入 `readings.json.review`，设置页随之显示「已签核」。**只有到这一步**，音频 `status` 才可按
-`docs/audio-pack.md §6` 从 `draft-tts` 转正（TTS 转正或换真人录音均可）。
+写入 `readings.json.review`，设置页随之显示审定人姓名与日期。**只有到这一步**，音频 `status` 才可转正：
+运行 `node tools/promote-audio.js`，把 `audio-index.json` 从 `draft-tts` 改为 `tts-signed`（现有 TTS 定稿；
+若日后换真人录音，再按 `docs/audio-pack.md §6` 改为 `recorded`），同步到 Android assets。
 
 ## 5. 产物
 

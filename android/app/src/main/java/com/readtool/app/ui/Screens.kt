@@ -482,7 +482,7 @@ fun SettingsScreen(
             InfoRow(
                 "读音复核",
                 when (reviewStatus) {
-                    "signed-off" -> "审定人已签核（${data.readings.reviewStage}）"
+                    "signed-off" -> "审定人：${data.readings.reviewBy ?: "—"}（${data.readings.reviewAt ?: "—"}）"
                     "pending-signoff" -> "自动复核完成 · 待审定人签核"
                     else -> "未复核"
                 },
@@ -492,8 +492,15 @@ fun SettingsScreen(
                     else -> "草稿"
                 },
             )
+            val signedOff = reviewStatus == "signed-off" && !data.audioDraft
             Text(
-                "当前发音为 TTS 草稿音，多音字用同音字串/整词合成控制读音；已做机械与词典交叉复核，但未经审定人签核，未签核前不能作为发版读音。",
+                if (signedOff) {
+                    "读音与发音包已由审定人签核（${data.readings.reviewBy ?: "—"}，${data.readings.reviewAt ?: "—"}，" +
+                        "${data.readings.reviewDecision ?: "—"}）；当前发音为 Tingting TTS 合成音（非真人录音），" +
+                        "多音字用同音字串/整词合成控制读音。"
+                } else {
+                    "当前发音为 TTS 草稿音，多音字用同音字串/整词合成控制读音；已做机械与词典交叉复核，但未经审定人签核，未签核前不能作为发版读音。"
+                },
                 fontSize = 11.sp, color = Ink3, lineHeight = 18.sp, modifier = Modifier.padding(vertical = 8.dp),
             )
 

@@ -309,6 +309,12 @@ function main() {
   }
   addCheck("C15", "异体组成员均在字库、组内/跨组不重复", vBad, vBad, { groups: vGroups.length, chars: vSeen.size, sameRead: vSame, mixedRead: vMixed });
 
+  // C16：签核后音频应已转正（draft-tts → tts-signed / recorded），否则提示跑 promote-audio.js
+  const signoffProbe = reviewReg.signoff || {};
+  const probeSigned = !!(String(signoffProbe.signedBy || "").trim() && signoffProbe.signedAt && signoffProbe.decision);
+  const audioNotPromoted = probeSigned && String(audio.status || "").startsWith("draft") ? [`音频 status 仍为 ${audio.status}，签核后请运行 node tools/promote-audio.js 转正`] : [];
+  addCheck("C16", "签核后音频已转正（status 非 draft-*）", audioNotPromoted, audioNotPromoted, { blocking: false, audioStatus: audio.status, audioVersion: audio.version });
+
   // ---------- 统计 ----------
   const baseCount = words.filter((w) => srcWords.has(w.w)).length;
   const modernCount = words.filter((w) => String(w.src || "").startsWith("现代多音词条（")).length;
@@ -388,14 +394,16 @@ function main() {
   fs.writeFileSync(path.join(REPORT_DIR, "todo-classic.json"), JSON.stringify({ count: dictClassicDiff.length, items: dictClassicDiff }, null, 2));
 
   const L = [];
-  L.push("# 读音数据复核报告（草稿 · 待审定人签核）");
+  L.push(signed ? "# 读音数据复核报告（审定人已签核）" : "# 读音数据复核报告（草稿 · 待审定人签核）");
   L.push("");
   L.push(`- 生成时间：${stamp}`);
   L.push(`- 阶段：\`${stage}\` ／ 签核状态：\`${status}\``);
-  L.push(`- 审定人：${signed ? `${so.signedBy}（${so.signedAt}，${so.decision}）` : "**未签核**（`tools/data/review.json` 的 signoff.signedBy 为空）"}`);
+  L.push(`- 审定人：${signed ? `${so.signedBy}（${so.signedAt}，${so.decision}）${so.comment ? " — " + so.comment : ""}` : "**未签核**（`tools/data/review.json` 的 signoff.signedBy 为空）"}`);
   L.push(`- 阻塞项失败：${blockingFailed.length ? blockingFailed.map((c) => c.id).join(", ") : "0"}`);
   L.push("");
-  L.push("> 说明：本报告是机械校验 + 编辑交叉核对的“自检”结果，不等于审定人签核。红线 B-01 下，未签核前全部读音与 TTS 音频仍为草稿，不得作为发版读音。");
+  L.push(signed
+    ? "> 说明：机械校验 + 编辑交叉核对为自检结果；审定人已在 `tools/data/review.json` 登记签核（见 §7），红线 B-01 的签核门槛已满足。音频转正见 `docs/audio-pack.md §6` / `node tools/promote-audio.js`。"
+    : "> 说明：本报告是机械校验 + 编辑交叉核对的“自检”结果，不等于审定人签核。红线 B-01 下，未签核前全部读音与 TTS 音频仍为草稿，不得作为发版读音。");
   L.push("");
   L.push("## 1. 数据总览");
   L.push("");
@@ -405,7 +413,7 @@ function main() {
   L.push(`| 字库多音 | ${summary.lexiconPolyChars} 字 / ${summary.lexiconPolyReadings} 读音 |`);
   L.push(`| 异体字组 | ${summary.variantGroups} 组 / ${summary.variantChars} 字 |`);
   L.push(`| 音频 | ${summary.audioFiles} 个文件 / ${(summary.audioBytes / 1024 / 1024).toFixed(2)} MB；索引 ${summary.audioIndexItems} 条（py ${summary.pyAudioItems} ・ w 词条 ${summary.wordAudioItems}） |`);
-  L.push(`| 音频状态 | \`${summary.audioStatus}\`（Tingting TTS 草稿，无真人录音） |`);
+  L.push(`| 音频状态 | \`${summary.audioStatus}\`（Tingting TTS 合成音，非真人录音${summary.audioStatus === "draft-tts" ? "；草稿待转正" : "；已转正"}） |`);
   L.push("");
   L.push("## 2. 自动检查");
   L.push("");
@@ -424,7 +432,7 @@ function main() {
   L.push("");
   for (const f of reviewReg.fixes || []) L.push(`- **${f.id} ${f.item}**：${f.detail}`);
   L.push("");
-  L.push("## 4. 待人工确认（审定人重点）");
+  L.push(signed ? "## 4. 审定关注项（签核时已知悉）" : "## 4. 待人工确认（审定人重点）");
   L.push("");
   L.push(`1. **读音差异集 ${baseCount} 条**：逐条核对 old/modern 与 src 出处；当前 ${dictBaseDiff.length} 条与通用词典词级读音不同（属旧读设计，需补文献/辞书依据）。`);
   L.push(`2. **古文名篇 ${summary.classicWords} 条**：其中 ${dictClassicDiff.length} 条读音与通用词典不同（通假/古音/词类活用，属预期文言异读），逐条见 \`tools/out/review/todo-classic.json\` 与 \`signoff.csv\`。`);

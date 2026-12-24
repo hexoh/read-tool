@@ -1,4 +1,4 @@
-# 发音音频包（草稿版 v0.3.1-draft-tts）
+# 发音音频包（签核版 v0.4.0-signed-tts）
 
 ## 1. 包里有什么
 
@@ -81,13 +81,14 @@ python3 tools/audio/build_audio.py --workers 3       # 逐字合成（旧路径�
 
 ## 6. 转正路径（审定人签核后；替换成审定音，零代码改动）
 
-> 复核流程与签核登记见 `docs/reading-review.md`。当前 `status` 仍是 `draft-tts`（自检完成、待签核）。
+> 复核流程与签核登记见 `docs/reading-review.md`。当前 `status` 已是 `tts-signed`（v0.4.0，审定人 Allen He 于 2026-12-23 签核，`approved-with-changes`；Tingting TTS 定稿，未换真人录音）。
 
 1. 审定顾问复核 `tools/data/readings.source.json`：`old` / `modern` / `src` 三列逐条过，`tts` 列删掉。
 2. 按同一份清单录制真人音，文件名保持 `c|w + hash(id)`，或按 `f` 字段覆盖同名文件。
-3. 重跑索引生成，把 `status` 从 `draft-tts` 改为 `recorded`。
+3. 重跑索引生成：现有 TTS 定稿用 `node tools/promote-audio.js` 改为 `tts-signed`；换真人录音后改 `recorded`（不冒充 `recorded`）。
 4. 复制到 `android/app/src/main/assets/audio/` 并同步 `assets/data/audio-index.json`。
-5. 设置页「离线资源」会显示版本与「正式/草稿」标记；「读音复核」会显示签核状态，无需改 UI。
+5. 设置页「离线资源」会显示版本与「正式/草稿」标记（`draft-*` 之外显示「正式」）；「读音复核」显示审定人与日期，无需改 UI。
+6. 注意：任何音频重建脚本（`build_by_pinyin.py` / `build_extra.py` / `rebuild_syllables.py`）都会把 `status` 重置为 `draft-tts`——重建后需重新复核签核并再跑 `promote-audio.js`。
 
 ## 7. 覆盖边界（说清楚，别夸大）
 

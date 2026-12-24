@@ -94,7 +94,7 @@ object Assets {
             fallback = fallback,
             audio = audio,
             audioVersion = audioJson.optString("version", "—"),
-            audioDraft = audioJson.optString("status") == "draft-tts",
+            audioDraft = audioJson.optString("status").startsWith("draft"),
             demos = demos,
         )
     }
@@ -152,6 +152,9 @@ object Assets {
             poly,
             review?.optString("stage", "") ?: "",
             review?.optString("status", "") ?: "",
+            review?.str("signedBy"),
+            review?.str("signedAt"),
+            review?.str("decision"),
         )
     }
 

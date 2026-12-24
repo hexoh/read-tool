@@ -10,6 +10,16 @@
 
 ## [Unreleased]
 
+### Signed off / audio promoted (2026-12-23)
+- Reading review signed off in `tools/data/review.json`: Allen He / 人工智能语音技术专家, 2026-12-23,
+  `approved-with-changes` ("已逐条核对"); `readings.json.review` is now `signed-off`
+- New `tools/promote-audio.js`: after sign-off, promotes `audio-index.json` from `draft-tts` to
+  `tts-signed` (`v0.4.0-signed-tts`, Tingting TTS final, not human recordings) and syncs to assets
+- `tools/review-readings.js`: report title/sections follow sign-off state; new non-blocking check C16
+  (signed off but audio still draft); report regenerated as signed-off
+- Settings screen shows auditor name/date and a signed-off note; `audioDraft` now treats any `draft*`
+  status as draft
+
 ### Added
 
 - P4 reading review: `tools/review-readings.js` runs mechanical, dictionary cross-check and audio-lookup

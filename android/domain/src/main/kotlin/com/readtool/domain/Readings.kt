@@ -52,6 +52,12 @@ class Readings(
     val reviewStage: String = "",
     /** 签核状态：pending-signoff / signed-off；空=未复核 */
     val reviewStatus: String = "",
+    /** 审定人（tools/data/review.json 的 signoff.signedBy） */
+    val reviewBy: String? = null,
+    /** 签核日期 YYYY-MM-DD */
+    val reviewAt: String? = null,
+    /** 签核结论：approved / approved-with-changes / rejected */
+    val reviewDecision: String? = null,
 ) {
     val byWord: Map<String, WordEntry> = words.associateBy { it.w }
     val maxLen: Int = words.maxOfOrNull { it.w.length } ?: 2

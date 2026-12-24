@@ -82,6 +82,7 @@ tools/                          ← 数据与音频的"生产线"（不改数据
   build-poly-words.js           现代多音词条 798 条（pinyin-pro 词典筛选）
   build-variants.js             异体字组 637 组写入 lexicon.vari
   review-readings.js            读音复核：机械校验 + 词典交叉 + 音频可播性 → 报告与签核清单
+  promote-audio.js              签核后音频转正：draft-tts → tts-signed（同步 assets）
   audio/build_by_pinyin.py      单字按拼音聚合生成音频
   audio/build_extra.py          差异集重录 + 缺音词条整词音频（P4，现有 TTS）
   audio/build_audio.py          逐字生成音频（早期版本，保留参考）
@@ -143,17 +144,17 @@ design/                         ← 品牌资产（改图标时用，日常开�
 | 通用读音 `pinyin.json` | 20,167 字 | 兜底读音，未经审定 |
 | 音频包 | 1,544 条 m4a（9.66 MB） | 单字 1,312（按 1,280 个拼音聚合）+ 词条 232（差异集 124 + 缺音多音词条 108） |
 | 读音词条 `readings.json` | 1,425 条 | 差异集/佛道 105（其中旧/今读 19）+ 现代多音 798 + 古文名篇 522 |
-| 多音字表 `lexicon.poly` | 1,054 字 / 2,300 读音 | pinyin-pro 单字多音 + 人工补充 3 条，草稿 |
+| 多音字表 `lexicon.poly` | 1,054 字 / 2,300 读音 | pinyin-pro 单字多音 + 人工补充 3 条，已签核（抽检） |
 | 异体字 `variants.json` | 637 组 / 1,328 字 | Unihan + OpenCC + 原人工组 |
 | 读音差异集 `readings.source.json` | 105 词条 + 16 差异字 | 旧读 / 今读的唯一人工入口 |
 | 语境词表 `context-terms.json` | ritual 139 + formulas | 诵读词组 + 纠错依据 |
 | 形近字表 `confusables.json` | 27 组 / 77 字 | **仅 Android 有**，手工维护，非脚本生成 |
 | OCR 模型 | det 9.4MB + rec 20MB | PP-OCRv6 small ONNX，Apache-2.0 |
 
-> **数据状态**：多音字表、1,425 条词条、637 组异体字已完成机械校验与词典交叉复核（**自检**，
-> 见 `docs/reading-review.md`、`tools/out/review/report.md`），但**未获审定人签核**（Q-2 未到位）；
-> 全部音频仍为 `draft-tts`（Tingting 草稿，P4 用现有 TTS 补录 108 条缺音词条整词音，并重选/核验 301 个多音代表字的单音节音频）。
-> 签核通过前不得作为发版读音，转正流程见 `docs/audio-pack.md §6`。
+> **数据状态**：机械校验 + 词典交叉复核通过（`docs/reading-review.md`、`tools/out/review/report.md`）；
+> 审定人 **Allen He / 人工智能语音技术专家** 已于 2026-12-23 签核（`approved-with-changes`，备注“已逐条核对”），
+> 音频已转正为 `v0.4.0-signed-tts`（`status: tts-signed`，Tingting TTS 合成音定稿，**非真人录音**）。
+> 已知保留项见报告 O-01～O-07（52 个多音读音无独立单音音频、7 个叹词无注音、差异集出处待补等）。
 
 ---
 
