@@ -55,7 +55,7 @@ android/                        ← 应用本体，唯一产物
     ui/update/                  更新卡片与更新页（介绍 → 授权 → 进度）
   app/src/main/assets/
     models/                     PP-OCRv6 small：det 9.4MB + rec 20MB + keys.txt
-    audio/{c,w}/                1544 条 m4a（运行时读取）
+    audio/{c,w}/                1554 条 m4a（运行时读取）
     data/                       7 个数据 json（运行时读取）
   app/src/main/res/             主题、自适应图标（mipmap-anydpi-v26）、字符串、FileProvider 路径
   domain/src/main/kotlin/       纯 Kotlin 领域层（零 Android 依赖）
@@ -76,7 +76,7 @@ tools/                          ← 数据与音频的"生产线"（不改数据
     demo.json                   示例页文本（字表 + 说明文，无经文）
   out/                          构建产物暂存区（见 §5）
     data/                       7 个 json，与 android assets 的 data 同步
-    audio/{c,w}/                1544 条 m4a
+    audio/{c,w}/                1554 条 m4a
   build-data.js                 生成基线数据 → tools/out/data（⚠️ 见 §5）
   expand-polyphones.js          多音字表回填 / 词条合并 / 注音 / py: 索引（幂等）
   build-poly-words.js           现代多音词条 798 条（pinyin-pro 词典筛选）
@@ -85,6 +85,7 @@ tools/                          ← 数据与音频的"生产线"（不改数据
   promote-audio.js              签核后音频转正：draft-tts → tts-signed（同步 assets）
   audio/build_by_pinyin.py      单字按拼音聚合生成音频
   audio/build_extra.py          差异集重录 + 缺音词条整词音频（P4，现有 TTS）
+  audio/fill_missing_syllables.py  O-01 补音：次要读音单字/整词切音节 + F0 声调核验（F-10）
   audio/build_audio.py          逐字生成音频（早期版本，保留参考）
   ocr/verify_ocr.py             OCR 管线回归校验（Python + onnxruntime）
   make-keystore.sh              生成 release 签名密钥 + 打印 CI Secrets
@@ -142,7 +143,7 @@ design/                         ← 品牌资产（改图标时用，日常开�
 | --- | --- | --- |
 | 字库 `lexicon.json` | 15,444 字 | GB2312 一二级 + BIG5 繁体 |
 | 通用读音 `pinyin.json` | 20,167 字 | 兜底读音，未经审定 |
-| 音频包 | 1,544 条 m4a（9.66 MB） | 单字 1,312（按 1,280 个拼音聚合）+ 词条 232（差异集 124 + 缺音多音词条 108） |
+| 音频包 | 1,554 条 m4a（9.72 MB） | 单字 1,322（按 1,280 个主音聚合 + O-01 补 10 条次要读音）+ 词条 232（差异集 124 + 缺音多音词条 108） |
 | 读音词条 `readings.json` | 1,425 条 | 差异集/佛道 105（其中旧/今读 19）+ 现代多音 798 + 古文名篇 522 |
 | 多音字表 `lexicon.poly` | 1,054 字 / 2,300 读音 | pinyin-pro 单字多音 + 人工补充 3 条，已签核（抽检） |
 | 异体字 `variants.json` | 637 组 / 1,328 字 | Unihan + OpenCC + 原人工组 |
@@ -154,7 +155,7 @@ design/                         ← 品牌资产（改图标时用，日常开�
 > **数据状态**：机械校验 + 词典交叉复核通过（`docs/reading-review.md`、`tools/out/review/report.md`）；
 > 审定人 **Allen He / 人工智能语音技术专家** 已于 2026-12-23 签核（`approved-with-changes`，备注“已逐条核对”），
 > 音频已转正为 `v0.4.0-signed-tts`（`status: tts-signed`，Tingting TTS 合成音定稿，**非真人录音**）。
-> 已知保留项见报告 O-01～O-07（52 个多音读音无独立单音音频、7 个叹词无注音、差异集出处待补等）。
+> 已知保留项见报告 O-01～O-07（42 个多音读音无独立单音音频［原 52，F-10 补 10］、7 个叹词无注音、差异集出处待补等）。
 
 ---
 
@@ -230,7 +231,7 @@ App 自己也能更新：冷启动查一次 GitHub Releases（6h 节流），有
 
 ## 8. 已知限制
 
-- **读音审定**：已完成机械与词典交叉自检（`docs/reading-review.md`），但尚无具名审定人签核；105 条差异集缺文献页码级出处，古文 522 条中 123 条与词典不同的异读待专家逐条确认；52 个多音读音无单音节音频（词条内由整词音覆盖）。
+- **读音审定**：审定人 Allen He（人工智能语音技术专家）2026-12-23 签核（`approved-with-changes`）；剩余保留项：105 条差异集缺文献页码级出处、古文 522 条中 123 条与词典不同的异读为签核时已知悉、42 个多音读音无单音节音频（词条内由整词音覆盖）。
 - **发音**：按拼音聚合的草稿 TTS 音 + 108 条缺音词条整词音，同音字完全一样；非真人录音，未做 LUFS 响度归一。
 - **OCR 形近字**：`般→股`、`罣→罢`、`觀→覲`、`自→目` 等偶发误识，tiny 容量所限；已用词表 + 形近字表兜住大部分，不保证全对。
 - **词表纠错**：只对长度 ≥4 且形近的字生效，3 字词不参与，仍有低概率误纠。

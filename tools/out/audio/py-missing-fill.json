@@ -1,0 +1,138 @@
+{
+ "chuǎi": {
+  "rep": "揣",
+  "mode": "single",
+  "ms": 548,
+  "tone": "3",
+  "note": "揣测的揣",
+  "file": "c/8b6696c8098c.m4a"
+ },
+ "le": {
+  "rep": "了",
+  "mode": "single",
+  "ms": 295,
+  "tone": "5",
+  "note": "了 作语气词轻声（295ms，短音）",
+  "file": "c/d07879f5bfdf.m4a"
+ },
+ "liāo": {
+  "rep": "撩",
+  "mode": "single",
+  "ms": 493,
+  "tone": "1",
+  "note": "撩开的撩",
+  "file": "c/dd305d73a6bc.m4a"
+ },
+ "liě": {
+  "rep": "咧",
+  "mode": "single",
+  "ms": 472,
+  "tone": "3",
+  "note": "咧嘴的咧",
+  "file": "c/d920cc198b47.m4a"
+ },
+ "qiē": {
+  "rep": "切",
+  "mode": "single",
+  "ms": 529,
+  "tone": "1",
+  "note": "切开的切，一声（注意字库主音是 qiè）",
+  "file": "c/cd3235c8f14b.m4a"
+ },
+ "à": {
+  "rep": "啊",
+  "mode": "single",
+  "ms": 315,
+  "tone": "4",
+  "note": "啊 感叹四声",
+  "file": "c/125446cd4740.m4a"
+ },
+ "zháo": {
+  "rep": "着急#0",
+  "mode": "word-cut",
+  "word": "着急",
+  "pos": 0,
+  "ms": 279,
+  "tone": "5(dip-rise)",
+  "note": "着急 zháo jí",
+  "file": "c/12ae9ea77b79.m4a"
+ },
+ "hèng": {
+  "rep": "横祸#0",
+  "mode": "word-cut",
+  "word": "横祸",
+  "pos": 0,
+  "ms": 354,
+  "tone": "4",
+  "note": "横祸 hèng huò",
+  "file": "c/f014508ca4c8.m4a"
+ },
+ "pǎi": {
+  "rep": "迫击炮#0",
+  "mode": "word-cut",
+  "word": "迫击炮",
+  "pos": 0,
+  "ms": 319,
+  "tone": "3",
+  "note": "迫击炮 pǎi jī pào",
+  "file": "c/ac60a692c19d.m4a"
+ },
+ "né": {
+  "rep": "哪吒#0",
+  "mode": "word-cut",
+  "word": "哪吒",
+  "pos": 0,
+  "ms": 234,
+  "tone": "5(dip-rise)",
+  "note": "哪吒 né zhā",
+  "file": "c/512017198251.m4a"
+ },
+ "_meta": {
+  "note": "O-01 补充：次要读音单音节音频（审定人 2026-12-24 要求）。声调核验通过才写入；条目由 build_by_pinyin.py 在重建时原样保留。",
+  "remainingMissing": 42,
+  "remainingSyllables": [
+   "děi",
+   "gěn",
+   "hng",
+   "hà",
+   "hǎ",
+   "jie",
+   "lei",
+   "lié",
+   "lo",
+   "lēi",
+   "lēng",
+   "lōng",
+   "lōu",
+   "na",
+   "niù",
+   "nā",
+   "pèn",
+   "qi",
+   "qu",
+   "rāng",
+   "shi",
+   "shuà",
+   "shéi",
+   "shóu",
+   "shǎi",
+   "tìng",
+   "tùn",
+   "tēi",
+   "tǎi",
+   "yo",
+   "zha",
+   "zhuāi",
+   "zhuǎng",
+   "zhèi",
+   "èi",
+   "éi",
+   "ó",
+   "ěi",
+   "ń",
+   "ńg",
+   "ňg",
+   "ǎ"
+  ]
+ }
+}

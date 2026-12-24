@@ -144,6 +144,28 @@ def main():
         for ch in chars:
             items[f"c:{ch}:any"] = r
 
+    # O-01 补音：没有任何字以它为主音的次要读音（fill_missing_syllables.py 生成），重建时保留
+    fill_path = os.path.join(AUDIO, "py-missing-fill.json")
+    if os.path.exists(fill_path):
+        try:
+            fills = json.load(open(fill_path, encoding="utf-8"))
+            kept_fill = 0
+            for fp_syll, meta in fills.items():
+                if fp_syll.startswith("_") or not isinstance(meta, dict):
+                    continue
+                rel = meta.get("file")
+                if not rel or ("py:" + fp_syll) in items:
+                    continue
+                absf = os.path.join(AUDIO, rel)
+                if not os.path.exists(absf):
+                    continue
+                items["py:" + fp_syll] = {"f": rel, "ms": meta.get("ms", 0), "b": os.path.getsize(absf)}
+                kept_fill += 1
+            if kept_fill:
+                print(f"O-01 补音保留 {kept_fill} 条")
+        except Exception as e:
+            print("读取 py-missing-fill.json 失败:", e)
+
     index = {
         "version": "0.3.0-draft-tts",
         "voice": VOICE,

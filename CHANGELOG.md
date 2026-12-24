@@ -8,9 +8,19 @@
 
 ---
 
-## [Unreleased]
+## [1.1.0] - 2026-12-24
 
-### Signed off / audio promoted (2026-12-23)
+### O-01 fills
+- New `tools/audio/fill_missing_syllables.py`: fills 10 of the 52 polyphone secondary syllables that had no
+  standalone clip — single-char tone-verified: 揣 chuǎi, 了 le, 撩 liāo, 咧 liě, 切 qiē, 啊 à; word-cut with
+  energy-valley segmentation + F0 check: 着急→zháo, 横祸→hèng, 迫击炮→pǎi, 哪吒→né (钥匙→shi failed check, skipped)
+- Writes `py:{syllable}` entries only (never overrides `c:{char}:any`), metadata in
+  `tools/out/audio/py-missing-fill.json`; `build_by_pinyin.py` preserves fills on full rebuild
+- `audio-index.json` → `0.5.0-signed-tts`, py entries 1280 → 1290, files 1544 → 1554 (9.72 MB)
+- Audition page `tools/out/audio/o01-audition/index.html` (10 filled + candidates); O-01 52 → 42;
+  review.json F-10 recorded, report regenerated (C13 = 42 non-blocking)
+
+### Signed off / audio promoted
 - Reading review signed off in `tools/data/review.json`: Allen He / 人工智能语音技术专家, 2026-12-23,
   `approved-with-changes` ("已逐条核对"); `readings.json.review` is now `signed-off`
 - New `tools/promote-audio.js`: after sign-off, promotes `audio-index.json` from `draft-tts` to

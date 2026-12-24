@@ -41,7 +41,7 @@ cd android && ./gradlew :domain:test  # 领域单测
 | C10 | 音频索引引用的文件在 `tools/out/audio` 与 `android assets` 均存在 |
 | C11 | 按客户端顺序逐词逐字模拟命中音频，命中音频读音 = 标注音节（3202 个位置） |
 | C12 | 多音表无重复、主音在内 |
-| C13 | 52 个多音读音没有独立 `py:` 音频（非阻塞，见缺口 O-01） |
+| C13 | 多音读音缺独立 `py:` 音频（原 52 个，F-10 补 10 个，余 42 个；非阻塞，见缺口 O-01） |
 | C14 | 7 个叹词/拟声多音读音无注音（非阻塞，见 O-03） |
 | C15 | 637 组异体字成员都在字库、无重复 |
 
@@ -56,7 +56,8 @@ cd android && ./gradlew :domain:test  # 领域单测
 - **已修 F-07**：用户试听发现的古词条误读：`序属` xù zhǔ → **xù shǔ**（隶书/适值，教材与人教注释读 shǔ）；`所识` suǒ zhì → **suǒ shí**（认识，非通“志”）。此前的复核把它们误归为“文言异读”，已改回并重跑数据，字典差异项 125 → 123 条。
 - **已修 F-08**：单音节音频系统性错音根因——`build_by_pinyin.py` 按字库顺序取第一个 GB2312 一级字作代表字，多音字代表字被 Tingting 按另一读音朗读，并共用给同拼音所有字（如 `mù` 用「牟」读成 móu →「暮」变成 mo；`wèi` 用「为」读成 wéi；`liǎo` 用「了」读成 le；`liáo` 用「撩」读成 liāo）。新增 `tools/audio/rebuild_syllables.py`：按字频排序候选、优先单音字并对 TTS 合成做 F0 声调核验，重录 301 个受影响的音节（`tools/out/audio/py-rep-selection.json` 记录映射，`build_by_pinyin.py` 以后优先读取）；另用 `tools/audio/revert_rare_reps.py` 还原了 67 个「常用字读音本来就对、却换成生僻字」的音节。`tools/data/char-freq.json` 由 pinyin-pro 词库统计生成。
 - **已修 F-09**：`ReadingResolver.matchPhrase` 原本只搜当前行/列，词条跨换行或分栏就匹配失败、回落单字默认音（「潦」默认 liáo）；改为同 block 按阅读顺序拼接所有行/列再匹配，并补跨列单测。
-- **音频**：仍全部是 macOS Tingting TTS 草稿（`status: draft-tts`），未做真人录音；1544 个文件 / 9.66 MB。
+- **已修 F-10**（2026-12-24，审定人要求补 O-01）：新增 `tools/audio/fill_missing_syllables.py`，补 10 个常用次要读音单音音频（单字 6：揣 chuǎi、了 le、撩 liāo、咧 liě、切 qiē、啊 à；整词切音节 4：着急→zháo、横祸→hèng、迫击炮→pǎi、哪吒→né；钥匙→shi 切割/声调核验未过未写入）。写 `py:{拼音}` 条目，不覆盖字默认音；元数据 `tools/out/audio/py-missing-fill.json`，`build_by_pinyin.py` 重建时保留；`audio-index` 升 `0.5.0-signed-tts`（py 1280→1290）。试听页 `tools/out/audio/o01-audition/index.html`。
+- **音频**：仍全部是 Tingting TTS 合成音（`status: tts-signed`），未做真人录音；1554 个文件 / 9.72 MB。
 
 ### 待审定人重点
 
@@ -64,7 +65,7 @@ cd android && ./gradlew :domain:test  # 领域单测
 2. 古文名篇 522 条中 **123 条**与现代词典不同（通假/古音/词类活用），逐条在 `tools/out/review/todo-classic.json` 与 `signoff.csv`（人工复核=必查）。**注意**：这 123 条里已查出 2 条是误标（「序属」应为 shǔ、「所识」应为 shí，见 F-07），剩余条目仍可能混有同类错误，需审定人把关。
 3. 多音字表 1054 字：来自 pinyin-pro，建议抽 10%。
 4. 异体字 637 组：3 组混合读音沿用原人工组，其余同音异写，语义异体建议抽检。
-5. 缺口 O-01：52 个多音读音无单音节 `py:` 音频（词条内由整词音频覆盖；单独点“多音：”标签会提示暂无语音）。
+5. 缺口 O-01：剩余 42 个多音次要读音无单音节 `py:` 音频（词条内由整词音频覆盖；单独点“多音：”会提示暂无语音）。其中 `zháo/shǎi/hèng/pèn/rāng/niù/děi` 等可用整词切音节再补（试听候选见 `tools/out/audio/o01-audition/index.html`），`ń/ńg/ňg/hng` 等叹词仅近似。
 
 ## 4. 签核操作（已完成，2026-12-23）
 

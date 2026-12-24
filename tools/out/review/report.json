@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T10:24:08.806Z",
+  "generatedAt": "2026-12-24T02:05:06.382Z",
   "stage": "signed-off",
   "status": "signed-off",
   "blockingFailed": [],
@@ -13,15 +13,15 @@
     "maxWordLen": 9,
     "lexiconPolyChars": 1054,
     "lexiconPolyReadings": 2300,
-    "missingPySyllables": 52,
+    "missingPySyllables": 42,
     "variantGroups": 637,
     "variantChars": 1328,
     "wordPositions": 3205,
-    "audioIndexItems": 16988,
+    "audioIndexItems": 16998,
     "wordAudioItems": 232,
-    "pyAudioItems": 1280,
-    "audioFiles": 1544,
-    "audioBytes": 10130040,
+    "pyAudioItems": 1290,
+    "audioFiles": 1554,
+    "audioBytes": 10191318,
     "audioStatus": "tts-signed",
     "stage": "signed-off",
     "status": "signed-off"
@@ -123,36 +123,31 @@
       "id": "C13",
       "name": "多音读音缺 py 音频（点击“多音：”候选会提示暂无语音）",
       "pass": false,
-      "badCount": 52,
+      "badCount": 42,
       "sample": [
-        "le(了)",
-        "qiē(切)",
         "nā(南那)",
         "na(哪)",
-        "né(哪)",
         "jie(家)",
         "děi(得)",
-        "zháo(着)",
         "shǎi(色)",
         "shéi(谁)",
         "zhèi(这)",
-        "ǎ(啊呵)"
+        "ǎ(啊呵)",
+        "shi(匙栅殖)",
+        "hǎ(哈)",
+        "hà(哈)",
+        "hng(哼)"
       ],
       "blocking": false,
       "missingSyllables": [
-        "chuǎi",
         "děi",
         "gěn",
         "hng",
         "hà",
-        "hèng",
         "hǎ",
         "jie",
-        "le",
         "lei",
         "lié",
-        "liāo",
-        "liě",
         "lo",
         "lēi",
         "lēng",
@@ -160,12 +155,9 @@
         "lōu",
         "na",
         "niù",
-        "né",
         "nā",
         "pèn",
-        "pǎi",
         "qi",
-        "qiē",
         "qu",
         "rāng",
         "shi",
@@ -181,9 +173,7 @@
         "zha",
         "zhuāi",
         "zhuǎng",
-        "zháo",
         "zhèi",
-        "à",
         "èi",
         "éi",
         "ó",
@@ -194,12 +184,6 @@
         "ǎ"
       ],
       "missingWithExamples": {
-        "le": [
-          "了"
-        ],
-        "qiē": [
-          "切"
-        ],
         "nā": [
           "南",
           "那"
@@ -207,17 +191,11 @@
         "na": [
           "哪"
         ],
-        "né": [
-          "哪"
-        ],
         "jie": [
           "家"
         ],
         "děi": [
           "得"
-        ],
-        "zháo": [
-          "着"
         ],
         "shǎi": [
           "色"
@@ -232,17 +210,10 @@
           "啊",
           "呵"
         ],
-        "à": [
-          "啊",
-          "呵"
-        ],
         "shi": [
           "匙",
           "栅",
           "殖"
-        ],
-        "chuǎi": [
-          "揣"
         ],
         "hǎ": [
           "哈"
@@ -253,9 +224,6 @@
         "hng": [
           "哼"
         ],
-        "hèng": [
-          "横"
-        ],
         "lo": [
           "咯"
         ],
@@ -265,13 +233,6 @@
         "lēng": [
           "棱"
         ],
-        "liāo": [
-          "撩"
-        ],
-        "liě": [
-          "裂",
-          "咧"
-        ],
         "lōng": [
           "隆"
         ],
@@ -280,10 +241,6 @@
         ],
         "ó": [
           "哦"
-        ],
-        "pǎi": [
-          "排",
-          "迫"
         ],
         "pèn": [
           "喷"
@@ -395,7 +352,7 @@
       "sample": [],
       "blocking": false,
       "audioStatus": "tts-signed",
-      "audioVersion": "0.4.0-signed-tts"
+      "audioVersion": "0.5.0-signed-tts"
     }
   ],
   "signoff": {
@@ -456,13 +413,18 @@
       "id": "F-09",
       "item": "跨行/跨列词条漏匹配",
       "detail": "ReadingResolver.matchPhrase 原来只在当前一行（横排）或一列（竖排）的文本里找词条；当排版把「潦水」「序属」等词折到两行/两列或分栏边界时匹配失败，字回落单字默认音（如「潦」默认 liáo，而旧 py:liáo 又被代表字「撩」读成 liāo 一声——这才是用户听到「潦水」读错的叠加原因）。现改为同 block 内按阅读顺序拼接所有行/列再匹配，并新增单测（跨列命中「潦水」lǎo）"
+    },
+    {
+      "id": "F-10",
+      "item": "O-01 补音：常用次要读音 10 条",
+      "detail": "审定人（2026-12-24）要求补上 O-01 中常用的次要读音（尤其 zháo）。单字 TTS 会把多音字读成默认音（实测 着→非 zháo、色→sè、横→héng、喷→pēn），因此分两路：①单字声调核验通过的直接用单字（揣 chuǎi、了 le、撩 liāo、咧 liě、切 qiē、啊 à 共 6 条，其中 切 TTS 读一声正好是 qiē）；②单字念不对但在词里必读目标音的，整词 TTS 后按能量谷切出音节 + 淡入淡出 + 声调核验（着急→zháo、横祸→hèng、迫击炮→pǎi、哪吒→né 共 4 条；钥匙→shi 切割核验未过、未写入）。新增 tools/audio/fill_missing_syllables.py，写 py:{拼音} 条目与 c/{sha1}.m4a（不覆盖字默认音 c:{字}:any），元数据 tools/out/audio/py-missing-fill.json（build_by_pinyin.py 重建时保留）；audio-index 升 0.5.0-signed-tts，py 条目 1280→1290。O-01 缺音音节 52→42"
     }
   ],
   "openIssues": [
     {
       "id": "O-01",
       "severity": "中",
-      "detail": "52 个多音读音没有独立的 py:{拼音} 单音节音频（如 zháo、qiē、hèng、pǎi、shǎi、niù、shuà、rāng、liě、lōu、chuǎi、lōng、zhèi、shéi 及语气叹词 ńg/Ńg/hng 等），原因是这些音节不是任何字的默认主音，现有按拼音聚合流程没有代表字。点在“多音：”候选标签上会明确提示“读音暂无语音”；词条内已由整词音频覆盖"
+      "detail": "多音次要读音无独立 py:{拼音} 单音音频：原 52 个，F-10 已补 10 个（zháo 着急、hèng 横祸、pǎi 迫击炮、né 哪吒、chuǎi 揣、le 了、liāo 撩、liě 咧、qiē 切、à 啊），剩余 42 个（如 děi、shéi、shǎi、hèng 之外、pèn、rāng、niù、zhèi 及叹词 ń/ńg/ňg/hng 等）。其中相当一部分是 Tingting 单字只读默认音、无法可靠单独合成（详见 py-missing-fill.json）；词条内仍由整词音频覆盖。候选试听见 tools/out/audio/o01-audition/index.html"
     },
     {
       "id": "O-02",
