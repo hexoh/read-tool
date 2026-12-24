@@ -94,7 +94,7 @@ object Assets {
             fallback = fallback,
             audio = audio,
             audioVersion = audioJson.optString("version", "—"),
-            audioDraft = audioJson.optString("status") == "draft-tts",
+            audioDraft = audioJson.optString("status").startsWith("draft"),
             demos = demos,
         )
     }
@@ -108,12 +108,15 @@ object Assets {
         val wa = root.optJSONArray("words") ?: org.json.JSONArray()
         for (i in 0 until wa.length()) {
             val o = wa.getJSONObject(i)
+            val oldP = o.optString("old")
+            val modernP = o.optString("modern")
             words.add(
                 WordEntry(
                     w = o.getString("w"),
-                    old = o.optString("old"),
-                    modern = o.optString("modern"),
+                    old = oldP,
+                    modern = modernP,
                     src = o.optString("src"),
+                    kind = o.optString("kind").ifBlank { if (oldP != modernP) "diff" else "poly" },
                 )
             )
         }
@@ -142,7 +145,17 @@ object Assets {
                 poly[key] = list
             }
         }
-        return Readings(words, chars, poly)
+        val review = root.optJSONObject("review")
+        return Readings(
+            words,
+            chars,
+            poly,
+            review?.optString("stage", "") ?: "",
+            review?.optString("status", "") ?: "",
+            review?.str("signedBy"),
+            review?.str("signedAt"),
+            review?.str("decision"),
+        )
     }
 
     private fun parseLexicon(text: String): Lexicon {

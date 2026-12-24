@@ -79,11 +79,25 @@ def main():
             groups.setdefault(p, []).append(ch)
 
     lvl1 = lvl1_set()
+    # 代表字选择：优先使用 rebuild_syllables.py 经 TTS 声调核验后的映射，
+    # 避免多音字代表字被 Tingting 读成另一读音（如 mù 的「牟」读成 móu）。
+    sel_path = os.path.join(AUDIO, "py-rep-selection.json")
+    sel = {}
+    if os.path.exists(sel_path):
+        try:
+            sel = json.load(open(sel_path, encoding="utf-8"))
+        except Exception:
+            sel = {}
     reps = {}
     for p, chars in groups.items():
-        # 代表字优先取常用字，避免生僻字 TTS 读音漂移
-        rep = next((c for c in chars if c in lvl1), chars[0])
-        reps[p] = rep
+        picked = (sel.get(p) or {}).get("rep")
+        if picked and picked in chars:
+            reps[p] = picked
+        else:
+            # 兜底：取 GB2312 一级常用字，避免生僻字 TTS 读音漂移
+            reps[p] = next((c for c in chars if c in lvl1), chars[0])
+    if sel:
+        print(f"代表字映射：采用 py-rep-selection.json（{len(sel)} 个音节）")
     print(f"字库 {len(lex)} 字 → {len(groups)} 个读音 → 生成 {len(groups)} 条音频")
 
     os.makedirs(os.path.join(AUDIO, "c"), exist_ok=True)
@@ -125,15 +139,39 @@ def main():
         r = result.get(p)
         if not r:
             continue
+        # 每拼音一条：多音字候选点击 py:{拼音} 直接命中按拼音聚合的音频
+        items[f"py:{p}"] = r
         for ch in chars:
             items[f"c:{ch}:any"] = r
 
+    # O-01 补音：没有任何字以它为主音的次要读音（fill_missing_syllables.py 生成），重建时保留
+    fill_path = os.path.join(AUDIO, "py-missing-fill.json")
+    if os.path.exists(fill_path):
+        try:
+            fills = json.load(open(fill_path, encoding="utf-8"))
+            kept_fill = 0
+            for fp_syll, meta in fills.items():
+                if fp_syll.startswith("_") or not isinstance(meta, dict):
+                    continue
+                rel = meta.get("file")
+                if not rel or ("py:" + fp_syll) in items:
+                    continue
+                absf = os.path.join(AUDIO, rel)
+                if not os.path.exists(absf):
+                    continue
+                items["py:" + fp_syll] = {"f": rel, "ms": meta.get("ms", 0), "b": os.path.getsize(absf)}
+                kept_fill += 1
+            if kept_fill:
+                print(f"O-01 补音保留 {kept_fill} 条")
+        except Exception as e:
+            print("读取 py-missing-fill.json 失败:", e)
+
     index = {
-        "version": "0.2.0-draft-pinyin",
+        "version": "0.3.0-draft-tts",
         "voice": VOICE,
         "codec": "aac-lc 32kbps mono 22.05kHz",
         "status": "draft-tts",
-        "note": "TTS 草稿音频；单字按拼音聚合共用同一文件，未经审定，不得作为发版读音。",
+        "note": "TTS 草稿音频（macOS Tingting）：单字按拼音聚合共用文件（py:{拼音}），差异集词条/多音词条用整词或同音字串合成；已做机械复核，未经审定人签核，不得作为发版读音。",
         "items": items,
         "missing": failed,
     }
